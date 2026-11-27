@@ -1,0 +1,8 @@
+# Capture amdgpu devcoredumps the moment the kernel creates them.
+#
+# 2026-11-23: the RX 9060 XT produced 9 ring-reset coredumps in one boot and the
+# box then froze with no kernel message and no vmcore, because the freeze kills
+# the logging path. The dump is written before that point, but only root can read
+# it and an unread dump is discarded after a timeout -- so a user-space watcher is
+# always too late or too unprivileged. Run at event time, as root.
+ACTION=="add", SUBSYSTEM=="devcoredump", RUN+="/usr/local/sbin/mocap-devcoredump.sh"

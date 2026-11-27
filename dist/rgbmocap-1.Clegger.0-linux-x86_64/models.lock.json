@@ -1,0 +1,1261 @@
+{
+ "models": [
+  {
+   "key": "sam31_people",
+   "name": "SAM 3.1 Person Tracking (Optional)",
+   "group": "Tracking and person identity",
+   "relative": "sam31/sam3.1_multiplex_fp16.safetensors",
+   "bytes": 1745546848,
+   "bytes_are_measured": true,
+   "sha256": "9ba99c92703c2e8b4f47de2d34a539bb8e18923049e238b780d70dbe6368eb03",
+   "automatic": true,
+   "source": "https://huggingface.co/Comfy-Org/sam3.1/resolve/5febd4769e8802cdfdb75e1f733abd8c68434a85/checkpoints/sam3.1_multiplex_fp16.safetensors",
+   "homepage": "https://huggingface.co/Comfy-Org/sam3.1/blob/5febd4769e8802cdfdb75e1f733abd8c68434a85/checkpoints/sam3.1_multiplex_fp16.safetensors",
+   "stages": [
+    "sam31_people"
+   ]
+  },
+  {
+   "key": "person_reid",
+   "name": "Person Identity / OSNet",
+   "group": "Tracking and person identity",
+   "relative": "reid/osnet_x0_25_msmt17.pth",
+   "bytes": 9336983,
+   "bytes_are_measured": true,
+   "sha256": "cf55163d78fc44c62c82f85ab62d39f10438679b5abe8c698ae08cfa84aa6e18",
+   "automatic": true,
+   "source": "https://kaiyangzhou.github.io/deep-person-reid/MODEL_ZOO",
+   "homepage": "https://kaiyangzhou.github.io/deep-person-reid/MODEL_ZOO",
+   "stages": [
+    "people",
+    "track"
+   ]
+  },
+  {
+   "key": "yolo",
+   "name": "Actor Detection / YOLO",
+   "group": "Tracking and person identity",
+   "relative": "yolo/yolov8x.pt",
+   "bytes": 136867539,
+   "bytes_are_measured": true,
+   "sha256": "c4d5a3f000d771762f03fc8b57ebd0aae324aeaefdd6e68492a9c4470f2d1e8b",
+   "automatic": true,
+   "source": "https://github.com/ultralytics/assets/releases",
+   "homepage": "https://github.com/ultralytics/assets/releases",
+   "stages": [
+    "people",
+    "track"
+   ]
+  },
+  {
+   "key": "gvhmr",
+   "name": "Initial Motion / GVHMR",
+   "group": "GVHMR and refinement",
+   "relative": "gvhmr/gvhmr_siga24_release.ckpt",
+   "bytes": 163508011,
+   "bytes_are_measured": true,
+   "sha256": "4fae7da2de388d5da3514cb27a2d003f364dacb280e9cf88972b710e589c6b91",
+   "automatic": true,
+   "source": "https://github.com/zju3dv/GVHMR",
+   "homepage": "https://github.com/zju3dv/GVHMR",
+   "stages": [
+    "gvhmr"
+   ]
+  },
+  {
+   "key": "hmr2",
+   "name": "Image Features / HMR2",
+   "group": "GVHMR and refinement",
+   "relative": "hmr2/epoch=10-step=25000.ckpt",
+   "bytes": 2709494041,
+   "bytes_are_measured": true,
+   "sha256": "2dcf79638109781d1ae5f5c44fee5f55bc83291c210653feead9b7f04fa6f20e",
+   "automatic": true,
+   "source": "https://github.com/zju3dv/GVHMR/blob/main/docs/INSTALL.md",
+   "homepage": "https://github.com/zju3dv/GVHMR/blob/main/docs/INSTALL.md",
+   "stages": [
+    "features",
+    "gvhmr"
+   ]
+  },
+  {
+   "key": "vitpose",
+   "name": "Joint Estimation / ViTPose",
+   "group": "GVHMR and refinement",
+   "relative": "vitpose/vitpose-h-multi-coco.pth",
+   "bytes": 2549075546,
+   "bytes_are_measured": true,
+   "sha256": "50e33f4077ef2a6bcfd7110c58742b24c5859b7798fb0eedd6d2215e0a8980bc",
+   "automatic": true,
+   "source": "https://github.com/zju3dv/GVHMR/blob/main/docs/INSTALL.md",
+   "homepage": "https://github.com/zju3dv/GVHMR/blob/main/docs/INSTALL.md",
+   "stages": [
+    "features",
+    "gvhmr"
+   ]
+  },
+  {
+   "key": "pva",
+   "name": "Temporal Refinement / PVA-Net",
+   "group": "GVHMR and refinement",
+   "relative": "pvanet.pt",
+   "bytes": 3569259862,
+   "bytes_are_measured": true,
+   "sha256": "a6e5f95a287a45dc1e4944fe7381e7d0c5fe02d4009c5794b09717077a4e1a26",
+   "automatic": true,
+   "source": "https://github.com/ant-research/HTD-Refine",
+   "homepage": "https://github.com/ant-research/HTD-Refine",
+   "stages": [
+    "pva"
+   ]
+  },
+  {
+   "key": "footmr",
+   "name": "Ankle Refinement / FootMR",
+   "group": "GVHMR and refinement",
+   "relative": "footmr/footmr_checkpoint.ckpt",
+   "bytes": 178872284,
+   "bytes_are_measured": true,
+   "sha256": "2d31d8b5f7079c86dc176472909d4b3c14db801f0bcd9f99571637d0a860407a",
+   "automatic": true,
+   "source": "https://cloud.tnt.uni-hannover.de/index.php/s/tpLX3F6Mz4FqHaD/download?path=%2Fcheckpoints%2Ffootmr&files=footmr_checkpoint.ckpt",
+   "homepage": "https://github.com/twehrbein/FootMR",
+   "stages": [
+    "footmr"
+   ]
+  },
+  {
+   "key": "vitpose_wholebody",
+   "name": "Foot Keypoints / ViTPose WholeBody",
+   "group": "GVHMR and refinement",
+   "relative": "vitpose/vitpose-h-wholebody.pth",
+   "bytes": 2549087447,
+   "bytes_are_measured": true,
+   "sha256": "dbed01fd5bb221610bf26434ec63426025f76eaca46f6177db71c9771a43316c",
+   "automatic": true,
+   "source": "https://huggingface.co/JunkyByte/easy_ViTPose/resolve/main/torch/wholebody/vitpose-h-wholebody.pth",
+   "homepage": "https://github.com/twehrbein/FootMR/blob/main/docs/INSTALL.md",
+   "stages": [
+    "footmr"
+   ]
+  },
+  {
+   "key": "smplx",
+   "name": "Body Model / SMPL-X Neutral",
+   "group": "Body models (registration required)",
+   "relative": "body_models/smplx/SMPLX_NEUTRAL.npz",
+   "bytes": 108752058,
+   "bytes_are_measured": true,
+   "sha256": null,
+   "automatic": false,
+   "source": "https://smpl-x.is.tue.mpg.de/",
+   "homepage": "https://smpl-x.is.tue.mpg.de/",
+   "stages": [
+    "correct",
+    "exmr",
+    "export",
+    "gvhmr",
+    "handflow",
+    "prompthmr_assets",
+    "prompthmr_pose",
+    "prompthmr_prepare",
+    "prompthmr_publish",
+    "prompthmr_track",
+    "prompthmr_world",
+    "refine"
+   ]
+  },
+  {
+   "key": "smpl",
+   "name": "Body Model / SMPL Neutral",
+   "group": "Body models (registration required)",
+   "relative": "body_models/smpl/SMPL_NEUTRAL.pkl",
+   "bytes": 1000000,
+   "bytes_are_measured": false,
+   "sha256": null,
+   "automatic": false,
+   "source": "https://smpl.is.tue.mpg.de/",
+   "homepage": "https://smpl.is.tue.mpg.de/",
+   "stages": [
+    "prompthmr_assets",
+    "prompthmr_pose",
+    "prompthmr_prepare",
+    "prompthmr_publish",
+    "prompthmr_track",
+    "prompthmr_world"
+   ]
+  },
+  {
+   "key": "flowhmr",
+   "name": "Motion / FlowHMR latest",
+   "group": "FlowHMR",
+   "relative": "flowhmr/flowhmr_latest.ckpt",
+   "bytes": 1841702021,
+   "bytes_are_measured": true,
+   "sha256": "b7eb06b119feaf5ad7287bafdb2fff38d42dfc22ea9d256f8cdd2ada26dfc53a",
+   "automatic": true,
+   "source": "https://huggingface.co/fafsaf1/flowhmr-0.46B/resolve/1eb105e554e0cfc1846ea5feac8c2d516a36d319/flowhmr_latest/flowhmr_latest.ckpt",
+   "homepage": "https://github.com/flowhmr/flowhmr",
+   "stages": [
+    "flowhmr"
+   ]
+  },
+  {
+   "key": "flow_config",
+   "name": "FlowHMR configuration",
+   "group": "FlowHMR",
+   "relative": "flowhmr/config.yml",
+   "bytes": 3067,
+   "bytes_are_measured": true,
+   "sha256": "5deae01800c031975558bf9675819e8d1e24803414f692b8b5c2196b266c64d7",
+   "automatic": true,
+   "source": "https://huggingface.co/fafsaf1/flowhmr-0.46B/resolve/1eb105e554e0cfc1846ea5feac8c2d516a36d319/flowhmr_latest/config.yml",
+   "homepage": "https://github.com/flowhmr/flowhmr",
+   "stages": [
+    "flowhmr"
+   ]
+  },
+  {
+   "key": "flow_metadata",
+   "name": "FlowHMR checkpoint metadata",
+   "group": "FlowHMR",
+   "relative": "flowhmr/config.json",
+   "bytes": 25,
+   "bytes_are_measured": true,
+   "sha256": "dd387080edacff4092e6d663e3d7ff04b848700711b113ad3cec9681bf11b8c1",
+   "automatic": true,
+   "source": "https://huggingface.co/fafsaf1/flowhmr-0.46B/resolve/1eb105e554e0cfc1846ea5feac8c2d516a36d319/config.json",
+   "homepage": "https://huggingface.co/fafsaf1/flowhmr-0.46B",
+   "stages": []
+  },
+  {
+   "key": "flow_sam",
+   "name": "Body / Hand Features / SAM 3D Body",
+   "group": "FlowHMR",
+   "relative": "flowhmr/sam/model.ckpt",
+   "bytes": 2109129346,
+   "bytes_are_measured": true,
+   "sha256": "b5a2f9d305dd02626b967aa2e86021fba07065df66ce7a7e00ffb9664f150abf",
+   "automatic": false,
+   "source": "https://huggingface.co/facebook/sam-3d-body-dinov3",
+   "homepage": "https://huggingface.co/facebook/sam-3d-body-dinov3",
+   "stages": [
+    "exmr_features",
+    "flow_features"
+   ]
+  },
+  {
+   "key": "flow_sam_config",
+   "name": "SAM 3D Body configuration",
+   "group": "FlowHMR",
+   "relative": "flowhmr/sam/model_config.yaml",
+   "bytes": 1488,
+   "bytes_are_measured": true,
+   "sha256": "1012fc3f39cb5e90e3f8fbadf7bded31604bfafdce0321d17a7c1a2d3f08b88d",
+   "automatic": false,
+   "source": "https://huggingface.co/facebook/sam-3d-body-dinov3",
+   "homepage": "https://huggingface.co/facebook/sam-3d-body-dinov3",
+   "stages": [
+    "exmr_features",
+    "flow_features"
+   ]
+  },
+  {
+   "key": "flow_mhr",
+   "name": "SAM Body Geometry / MHR",
+   "group": "FlowHMR",
+   "relative": "flowhmr/sam/assets/mhr_model.pt",
+   "bytes": 696110248,
+   "bytes_are_measured": true,
+   "sha256": "352e271a6c42729c68554ceaea0c955e866970160c31e35506d782dc0f7377bc",
+   "automatic": false,
+   "source": "https://huggingface.co/facebook/sam-3d-body-dinov3",
+   "homepage": "https://huggingface.co/facebook/sam-3d-body-dinov3",
+   "stages": [
+    "exmr_features",
+    "flow_features"
+   ]
+  },
+  {
+   "key": "flow_vggt",
+   "name": "Scene Camera / VGGT-Omega 512",
+   "group": "FlowHMR",
+   "relative": "flowhmr/vggt_omega_1b_512.pt",
+   "bytes": 4576706117,
+   "bytes_are_measured": true,
+   "sha256": "c02da418b18bb01d0392598d3f6147366bcde1bb70fd08a5e3bf7925b0667934",
+   "automatic": false,
+   "source": "https://huggingface.co/facebook/VGGT-Omega",
+   "homepage": "https://huggingface.co/facebook/VGGT-Omega",
+   "stages": [
+    "flow_camera",
+    "mamma_assets",
+    "mamma_camera",
+    "mamma_prepare",
+    "pear_align"
+   ]
+  },
+  {
+   "key": "smplh",
+   "name": "Body Model / AMASS SMPL-H Neutral",
+   "group": "Body models (registration required)",
+   "relative": "body_models/smplh/neutral/model.npz",
+   "bytes": 87259106,
+   "bytes_are_measured": true,
+   "sha256": "a60a7e29d33f09ef1a6352907e2f485e161f471330ca40592764374063e751df",
+   "automatic": false,
+   "source": "https://mano.is.tue.mpg.de/index.html",
+   "homepage": "https://mano.is.tue.mpg.de/index.html",
+   "stages": [
+    "flow_export",
+    "flowhmr"
+   ]
+  },
+  {
+   "key": "handflow",
+   "name": "Finger Motion / HandFlow",
+   "group": "Hands (HaMeR / HandFlow)",
+   "relative": "handflow/handflow_denoiser.pt",
+   "bytes": 667907131,
+   "bytes_are_measured": true,
+   "sha256": "2fbc4e1fa7a60f469a6ac94933a6e6dc8a86a0e1fc13bd7cd81c430c79acfcda",
+   "automatic": true,
+   "source": "https://huggingface.co/mxxu00/HandFlow/resolve/main/handflow_denoiser.pt",
+   "homepage": "https://github.com/mxxu00/HandFlow",
+   "stages": [
+    "handflow"
+   ]
+  },
+  {
+   "key": "handflow_stats",
+   "name": "HandFlow normalization",
+   "group": "Hands (HaMeR / HandFlow)",
+   "relative": "handflow/normalization_stats.npz",
+   "bytes": 2008,
+   "bytes_are_measured": true,
+   "sha256": "7313334e6b9537fa57ec9763e83f36dfd4998e7d1de09aa3fb21c5bfca8e92c4",
+   "automatic": true,
+   "source": "https://huggingface.co/mxxu00/HandFlow/resolve/main/normalization_stats.npz",
+   "homepage": "https://github.com/mxxu00/HandFlow",
+   "stages": [
+    "handflow"
+   ]
+  },
+  {
+   "key": "hand_hamer",
+   "name": "Hand Features / HaMeR",
+   "group": "Hands (HaMeR / HandFlow)",
+   "relative": "handflow/hamer.ckpt",
+   "bytes": 2689536166,
+   "bytes_are_measured": true,
+   "sha256": "e5cc06f294d88a92dee24e603480aab04de532b49f0e08200804ee7d90e16f53",
+   "automatic": true,
+   "source": "https://huggingface.co/spaces/geopavlakos/HaMeR/resolve/main/_DATA/hamer_ckpts/checkpoints/hamer.ckpt",
+   "homepage": "https://github.com/geopavlakos/hamer",
+   "stages": [
+    "exmr_features",
+    "handflow"
+   ]
+  },
+  {
+   "key": "hand_config",
+   "name": "HaMeR configuration",
+   "group": "Hands (HaMeR / HandFlow)",
+   "relative": "handflow/model_config.yaml",
+   "bytes": 2084,
+   "bytes_are_measured": true,
+   "sha256": "2217f6bcf27ae4c074e2a33a3409d822bbfd02931373deedb9f71287adeabe16",
+   "automatic": true,
+   "source": "https://huggingface.co/spaces/geopavlakos/HaMeR/resolve/main/_DATA/hamer_ckpts/model_config.yaml",
+   "homepage": "https://github.com/geopavlakos/hamer",
+   "stages": [
+    "handflow"
+   ]
+  },
+  {
+   "key": "hand_mean",
+   "name": "HaMeR mean parameters",
+   "group": "Hands (HaMeR / HandFlow)",
+   "relative": "handflow/mano_mean_params.npz",
+   "bytes": 1178,
+   "bytes_are_measured": true,
+   "sha256": "efc0ec58e4a5cef78f3abfb4e8f91623b8950be9eff8b8e0dbb0d036ebc63988",
+   "automatic": true,
+   "source": "https://huggingface.co/spaces/geopavlakos/HaMeR/resolve/main/_DATA/data/mano_mean_params.npz",
+   "homepage": "https://github.com/geopavlakos/hamer",
+   "stages": [
+    "exmr_features",
+    "handflow"
+   ]
+  },
+  {
+   "key": "hand_detector",
+   "name": "Hand Detection / WiLoR YOLO",
+   "group": "Hands (HaMeR / HandFlow)",
+   "relative": "handflow/detector.pt",
+   "bytes": 53582271,
+   "bytes_are_measured": true,
+   "sha256": "5ef3df44e42d2db52d4ffe91f83a22ce9925e2acc9abebf453f2c5d22e380033",
+   "automatic": true,
+   "source": "https://huggingface.co/spaces/rolpotamias/WiLoR/resolve/main/pretrained_models/detector.pt",
+   "homepage": "https://github.com/rolpotamias/WiLoR",
+   "stages": [
+    "handflow"
+   ]
+  },
+  {
+   "key": "mano_right",
+   "name": "Hand Model / MANO Right",
+   "group": "Hands (HaMeR / HandFlow)",
+   "relative": "body_models/mano/MANO_RIGHT.pkl",
+   "bytes": 3821356,
+   "bytes_are_measured": true,
+   "sha256": "45d60aa3b27ef9107a7afd4e00808f307fd91111e1cfa35afd5c4a62de264767",
+   "automatic": false,
+   "source": "https://mano.is.tue.mpg.de/index.html",
+   "homepage": "https://mano.is.tue.mpg.de/index.html",
+   "stages": [
+    "exmr_features",
+    "handflow"
+   ]
+  },
+  {
+   "key": "exmr",
+   "name": "Motion / ExMR",
+   "group": "ExMR",
+   "relative": "exmr/exmr.safetensors",
+   "bytes": 235766520,
+   "bytes_are_measured": true,
+   "sha256": "8d3947310c30444ec59dae4662574d7a32bf83af30320eeac87146529ff2fda5",
+   "automatic": true,
+   "source": "https://huggingface.co/twehrbein/ExMR/resolve/8debd2e34262fcc63384f7e04d39ca784b0aec21/exmr.safetensors",
+   "homepage": "https://huggingface.co/twehrbein/ExMR",
+   "stages": [
+    "exmr"
+   ]
+  },
+  {
+   "key": "exmr_config",
+   "name": "ExMR configuration",
+   "group": "ExMR",
+   "relative": "exmr/config.json",
+   "bytes": 180,
+   "bytes_are_measured": true,
+   "sha256": "b29ad86d7916a7f54154c1a20fb07d3bc9d794da4d671c88ba0cf75a5cec8c43",
+   "automatic": true,
+   "source": "https://huggingface.co/twehrbein/ExMR/resolve/8debd2e34262fcc63384f7e04d39ca784b0aec21/config.json",
+   "homepage": "https://huggingface.co/twehrbein/ExMR",
+   "stages": [
+    "exmr"
+   ]
+  },
+  {
+   "key": "exmr_sapiens",
+   "name": "Body / Hand / Foot Keypoints / Sapiens2 1B",
+   "group": "ExMR",
+   "relative": "exmr/sapiens2_1b_pose.safetensors",
+   "bytes": 6079194752,
+   "bytes_are_measured": true,
+   "sha256": "2dab7014a17e99e460c18817325a71dd7a81ce48d87027f01c2ee7d7b3af969f",
+   "automatic": true,
+   "source": "https://huggingface.co/facebook/sapiens2-pose-1b/resolve/f5fed8b97b99698d5eea1d14ff0855d0b4c3f000/sapiens2_1b_pose.safetensors",
+   "homepage": "https://huggingface.co/facebook/sapiens2-pose-1b",
+   "stages": [
+    "exmr_preprocess"
+   ]
+  },
+  {
+   "key": "mamma",
+   "name": "Multi-view Motion / MAMMA",
+   "group": "MAMMA",
+   "relative": "mamma/mamma_mask_full_cvpr.ckpt",
+   "bytes": 1621536317,
+   "bytes_are_measured": false,
+   "sha256": "3fd6793cf72f9994eded544d902a30b2cd5e9e5d225c1be110980ee4cadd8b29",
+   "automatic": false,
+   "source": "https://mamma.is.tue.mpg.de/",
+   "homepage": "https://mamma.is.tue.mpg.de/",
+   "stages": [
+    "mamma_assets",
+    "mamma_landmarks",
+    "mamma_prepare"
+   ]
+  },
+  {
+   "key": "mamma_vertices",
+   "name": "MAMMA Surface Landmarks / verts_512",
+   "group": "MAMMA",
+   "relative": "mamma/verts_512.pkl",
+   "bytes": 21453208,
+   "bytes_are_measured": false,
+   "sha256": "85c6acd5618a2b93d96640285a6f3e1e02383a046140d882663e6de5a6185c82",
+   "automatic": false,
+   "source": "https://mamma.is.tue.mpg.de/",
+   "homepage": "https://mamma.is.tue.mpg.de/",
+   "stages": [
+    "mamma_assets",
+    "mamma_fit",
+    "mamma_landmarks",
+    "mamma_prepare",
+    "mamma_publish"
+   ]
+  },
+  {
+   "key": "mamma_body",
+   "name": "MAMMA Body / Locked-head SMPL-X Neutral",
+   "group": "MAMMA",
+   "relative": "mamma/smplx/SMPLX_NEUTRAL.npz",
+   "bytes": 137106406,
+   "bytes_are_measured": false,
+   "sha256": "43d8f3a1375d7c5baae207870a5d51def0f7e6b507df709b4937598b5e7d965d",
+   "automatic": false,
+   "source": "https://smpl-x.is.tue.mpg.de/",
+   "homepage": "https://smpl-x.is.tue.mpg.de/",
+   "stages": [
+    "mamma_assets",
+    "mamma_fit",
+    "mamma_prepare",
+    "mamma_publish"
+   ]
+  },
+  {
+   "key": "mamma_sam2",
+   "name": "MAMMA Masks / SAM 2.1 Hiera Large",
+   "group": "MAMMA",
+   "relative": "mamma/sam2.1_hiera_large.pt",
+   "bytes": 898083611,
+   "bytes_are_measured": false,
+   "sha256": "2647878d5dfa5098f2f8649825738a9345572bae2d4350a2468587ece47dd318",
+   "automatic": true,
+   "source": "https://dl.fbaipublicfiles.com/segment_anything_2/092824/sam2.1_hiera_large.pt",
+   "homepage": "https://github.com/facebookresearch/sam2",
+   "stages": [
+    "mamma_assets",
+    "mamma_masks",
+    "mamma_prepare"
+   ]
+  },
+  {
+   "key": "mamma_yolo",
+   "name": "MAMMA Person Detection / YOLO12x",
+   "group": "MAMMA",
+   "relative": "mamma/yolo12x.pt",
+   "bytes": 119322638,
+   "bytes_are_measured": false,
+   "sha256": "682ce8dadee004dbe964950f1bf3eda451671815a6ed62db80b398916b9b7c6f",
+   "automatic": true,
+   "source": "https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo12x.pt",
+   "homepage": "https://github.com/ultralytics/ultralytics",
+   "stages": [
+    "mamma_assets",
+    "mamma_masks",
+    "mamma_prepare"
+   ]
+  },
+  {
+   "key": "mamma_clip",
+   "name": "MAMMA View Matching / OpenCLIP ViT-B-32",
+   "group": "MAMMA",
+   "relative": "mamma/open_clip_model.safetensors",
+   "bytes": 605143316,
+   "bytes_are_measured": false,
+   "sha256": "ac4f8c4b88af6d963118cbf40ad93176d092abbedfcb752601ae1866352656e6",
+   "automatic": true,
+   "source": "https://huggingface.co/laion/CLIP-ViT-B-32-laion2B-s34B-b79K/resolve/1a25a446712ba5ee05982a381eed697ef9b435cf/open_clip_model.safetensors",
+   "homepage": "https://huggingface.co/laion/CLIP-ViT-B-32-laion2B-s34B-b79K",
+   "stages": [
+    "mamma_assets",
+    "mamma_masks",
+    "mamma_prepare"
+   ]
+  },
+  {
+   "key": "mamma_body_male",
+   "name": "MAMMA Body Initialization / Locked-head Male",
+   "group": "MAMMA",
+   "relative": "mamma/smplx/SMPLX_MALE.npz",
+   "bytes": 137147214,
+   "bytes_are_measured": false,
+   "sha256": "44e57050d127538e20e10e27f8274ba9ca3dd09c992e954d3d2b5ae5e5bb8313",
+   "automatic": false,
+   "source": "https://smpl-x.is.tue.mpg.de/",
+   "homepage": "https://smpl-x.is.tue.mpg.de/",
+   "stages": [
+    "mamma_assets",
+    "mamma_fit",
+    "mamma_prepare"
+   ]
+  },
+  {
+   "key": "mamma_body_female",
+   "name": "MAMMA Body Initialization / Locked-head Female",
+   "group": "MAMMA",
+   "relative": "mamma/smplx/SMPLX_FEMALE.npz",
+   "bytes": 137193916,
+   "bytes_are_measured": false,
+   "sha256": "a32f91b24e13023b979ec0b5c8e9086f5918197132329c8a258ad1f1c6c557f6",
+   "automatic": false,
+   "source": "https://smpl-x.is.tue.mpg.de/",
+   "homepage": "https://smpl-x.is.tue.mpg.de/",
+   "stages": [
+    "mamma_assets",
+    "mamma_fit",
+    "mamma_prepare"
+   ]
+  },
+  {
+   "key": "pear",
+   "name": "Live Pose / PEAR",
+   "group": "PEAR",
+   "relative": "pear/pear_model.pt",
+   "bytes": 2685908343,
+   "bytes_are_measured": true,
+   "sha256": "be82dfa06e7b0608c6440058dfa0794d9b2ceee69f6e5b09bf41bb0076abeb18",
+   "automatic": true,
+   "source": "https://huggingface.co/BestWJH/PEAR_models/resolve/513a74e70a6b4bdecc90ac84ef989c17fe415a9e/pear_model.pt",
+   "homepage": "https://huggingface.co/BestWJH/PEAR_models",
+   "stages": [
+    "pear_assets"
+   ]
+  },
+  {
+   "key": "pear_yolo",
+   "name": "PEAR Person Detection / YOLOv8s",
+   "group": "PEAR",
+   "relative": "yolo/yolov8s.pt",
+   "bytes": 22588772,
+   "bytes_are_measured": true,
+   "sha256": "1f47a78bf100391c2a140b7ac73a1caae18c32779be7d310658112f7ac9aa78a",
+   "automatic": true,
+   "source": "https://github.com/ultralytics/assets/releases/download/v8.3.0/yolov8s.pt",
+   "homepage": "https://github.com/ultralytics/assets/releases/tag/v8.3.0",
+   "stages": [
+    "pear_assets"
+   ]
+  },
+  {
+   "key": "pear_geometry",
+   "name": "PEAR / SMPL-X 2020 + FLAME Geometry",
+   "group": "PEAR",
+   "relative": "pear/geometry.json",
+   "bytes": 1,
+   "bytes_are_measured": false,
+   "sha256": null,
+   "automatic": false,
+   "source": "https://github.com/Pixel-Talk/PEAR#-preparation",
+   "homepage": "https://github.com/Pixel-Talk/PEAR#-preparation",
+   "stages": [
+    "pear_assets"
+   ]
+  },
+  {
+   "key": "pear_geocalib",
+   "name": "Scene Gravity / GeoCalib",
+   "group": "PEAR",
+   "relative": "pear/geocalib-pinhole.tar",
+   "bytes": 116074121,
+   "bytes_are_measured": true,
+   "sha256": "86d6aeacd8bbd974c59ce39f61854e00d36911c732ad89be471476fd708722ac",
+   "automatic": true,
+   "source": "https://github.com/cvg/GeoCalib/releases/download/v1.0/geocalib-pinhole.tar",
+   "homepage": "https://github.com/cvg/GeoCalib",
+   "stages": [
+    "mamma_assets",
+    "mamma_camera",
+    "mamma_prepare",
+    "pear_align"
+   ]
+  },
+  {
+   "key": "phmr_checkpoint",
+   "name": "Image Motion / PromptHMR",
+   "group": "PromptHMR",
+   "relative": "prompthmr/pretrain/phmr/checkpoint.ckpt",
+   "bytes": 2298622395,
+   "bytes_are_measured": false,
+   "sha256": "a3ef04ef8a12c3068682b03c62c95f8959cd8554424e105c63bf97f6c8e97e99",
+   "automatic": true,
+   "source": "https://github.com/yufu-wang/PromptHMR",
+   "homepage": "https://github.com/yufu-wang/PromptHMR",
+   "stages": [
+    "prompthmr_assets",
+    "prompthmr_pose",
+    "prompthmr_prepare",
+    "prompthmr_publish",
+    "prompthmr_track",
+    "prompthmr_world"
+   ]
+  },
+  {
+   "key": "phmr_config",
+   "name": "PromptHMR Image Configuration",
+   "group": "PromptHMR",
+   "relative": "prompthmr/pretrain/phmr/config.yaml",
+   "bytes": 346,
+   "bytes_are_measured": true,
+   "sha256": "31142aaac12a7ef60adba77c85addffad1ea466a6555717b24c3fbed079a2447",
+   "automatic": true,
+   "source": "https://github.com/yufu-wang/PromptHMR",
+   "homepage": "https://github.com/yufu-wang/PromptHMR",
+   "stages": [
+    "prompthmr_assets",
+    "prompthmr_pose",
+    "prompthmr_prepare",
+    "prompthmr_publish",
+    "prompthmr_track",
+    "prompthmr_world"
+   ]
+  },
+  {
+   "key": "phmr_video",
+   "name": "Video Motion / PromptHMR",
+   "group": "PromptHMR",
+   "relative": "prompthmr/pretrain/phmr_vid/prhmr_release_002.ckpt",
+   "bytes": 165618162,
+   "bytes_are_measured": false,
+   "sha256": "e40f6318073becc10238f2fdaed7b2523d0b90e45d4f1ffe078e8fcc8d765785",
+   "automatic": true,
+   "source": "https://github.com/yufu-wang/PromptHMR",
+   "homepage": "https://github.com/yufu-wang/PromptHMR",
+   "stages": [
+    "prompthmr_assets",
+    "prompthmr_pose",
+    "prompthmr_prepare",
+    "prompthmr_publish",
+    "prompthmr_track",
+    "prompthmr_world"
+   ]
+  },
+  {
+   "key": "phmr_video_config",
+   "name": "PromptHMR Video Configuration",
+   "group": "PromptHMR",
+   "relative": "prompthmr/pretrain/phmr_vid/prhmr_release_002.yaml",
+   "bytes": 1854,
+   "bytes_are_measured": true,
+   "sha256": "58cd9c28907e31cd1757c9282e5b75ceb00a6ac54facadee03dae5a4a0725fd9",
+   "automatic": true,
+   "source": "https://github.com/yufu-wang/PromptHMR",
+   "homepage": "https://github.com/yufu-wang/PromptHMR",
+   "stages": [
+    "prompthmr_assets",
+    "prompthmr_pose",
+    "prompthmr_prepare",
+    "prompthmr_publish",
+    "prompthmr_track",
+    "prompthmr_world"
+   ]
+  },
+  {
+   "key": "phmr_keypoint_rcnn_5ad38f",
+   "name": "PromptHMR / keypoint_rcnn_5ad38f.pkl",
+   "group": "PromptHMR",
+   "relative": "prompthmr/pretrain/keypoint_rcnn_5ad38f.pkl",
+   "bytes": 490574901,
+   "bytes_are_measured": false,
+   "sha256": "e6118384ba2858dfabae1239f8036d13a46a37bc72d4647f598bd7241ba0840d",
+   "automatic": true,
+   "source": "https://github.com/yufu-wang/PromptHMR",
+   "homepage": "https://github.com/yufu-wang/PromptHMR",
+   "stages": [
+    "prompthmr_assets",
+    "prompthmr_pose",
+    "prompthmr_prepare",
+    "prompthmr_publish",
+    "prompthmr_track",
+    "prompthmr_world"
+   ]
+  },
+  {
+   "key": "phmr_sam2_hiera_tiny",
+   "name": "PromptHMR / sam2_hiera_tiny.pt",
+   "group": "PromptHMR",
+   "relative": "prompthmr/pretrain/sam2_hiera_tiny.pt",
+   "bytes": 155906050,
+   "bytes_are_measured": false,
+   "sha256": "65b50056e05bcb13694174f51bb6da89c894b57b75ccdf0ba6352c597c5d1125",
+   "automatic": true,
+   "source": "https://github.com/yufu-wang/PromptHMR",
+   "homepage": "https://github.com/yufu-wang/PromptHMR",
+   "stages": [
+    "prompthmr_assets",
+    "prompthmr_pose",
+    "prompthmr_prepare",
+    "prompthmr_publish",
+    "prompthmr_track",
+    "prompthmr_world"
+   ]
+  },
+  {
+   "key": "phmr_J_regressor_h36m",
+   "name": "PromptHMR / J_regressor_h36m.npy",
+   "group": "PromptHMR",
+   "relative": "prompthmr/body_models/J_regressor_h36m.npy",
+   "bytes": 937168,
+   "bytes_are_measured": true,
+   "sha256": "c655cd7013d7829eb9acbebf0e43f952a3fa0305a53c35880e39192bfb6444a0",
+   "automatic": true,
+   "source": "https://github.com/yufu-wang/PromptHMR",
+   "homepage": "https://github.com/yufu-wang/PromptHMR",
+   "stages": [
+    "prompthmr_assets",
+    "prompthmr_pose",
+    "prompthmr_prepare",
+    "prompthmr_publish",
+    "prompthmr_track",
+    "prompthmr_world"
+   ]
+  },
+  {
+   "key": "phmr_smpl_mean_params",
+   "name": "PromptHMR / smpl_mean_params.npz",
+   "group": "PromptHMR",
+   "relative": "prompthmr/body_models/smpl_mean_params.npz",
+   "bytes": 1310,
+   "bytes_are_measured": true,
+   "sha256": "6fd6dd687800da946d0a0492383f973b92ec20f166a0b829775882868c35fcdd",
+   "automatic": true,
+   "source": "https://github.com/yufu-wang/PromptHMR",
+   "homepage": "https://github.com/yufu-wang/PromptHMR",
+   "stages": [
+    "prompthmr_assets",
+    "prompthmr_pose",
+    "prompthmr_prepare",
+    "prompthmr_publish",
+    "prompthmr_track",
+    "prompthmr_world"
+   ]
+  },
+  {
+   "key": "phmr_smplx2smpl_joints",
+   "name": "PromptHMR / smplx2smpl_joints.npy",
+   "group": "PromptHMR",
+   "relative": "prompthmr/body_models/smplx2smpl_joints.npy",
+   "bytes": 1382828,
+   "bytes_are_measured": true,
+   "sha256": "49864006d20c5205d7b30697db01744f3a56faf787c1cea748b25895e4b16ab2",
+   "automatic": true,
+   "source": "https://github.com/yufu-wang/PromptHMR",
+   "homepage": "https://github.com/yufu-wang/PromptHMR",
+   "stages": [
+    "prompthmr_assets",
+    "prompthmr_pose",
+    "prompthmr_prepare",
+    "prompthmr_publish",
+    "prompthmr_track",
+    "prompthmr_world"
+   ]
+  },
+  {
+   "key": "phmr_smplx2smpl",
+   "name": "PromptHMR / smplx2smpl.pkl",
+   "group": "PromptHMR",
+   "relative": "prompthmr/body_models/smplx2smpl.pkl",
+   "bytes": 578019251,
+   "bytes_are_measured": false,
+   "sha256": "c1d912d121ad98132e4492d8e7a0f1a8cf4412811e14a7ef8cb337bb48eef99e",
+   "automatic": true,
+   "source": "https://github.com/yufu-wang/PromptHMR",
+   "homepage": "https://github.com/yufu-wang/PromptHMR",
+   "stages": [
+    "prompthmr_assets",
+    "prompthmr_pose",
+    "prompthmr_prepare",
+    "prompthmr_publish",
+    "prompthmr_track",
+    "prompthmr_world"
+   ]
+  },
+  {
+   "key": "phmr_camcalib_sa_biased_l2",
+   "name": "PromptHMR / camcalib_sa_biased_l2.ckpt",
+   "group": "PromptHMR",
+   "relative": "prompthmr/pretrain/camcalib_sa_biased_l2.ckpt",
+   "bytes": 301310109,
+   "bytes_are_measured": true,
+   "sha256": "e4480cdd546ff8322978ef76e93c7a70a7d5e82c1390cbdd7a95473ac4595b48",
+   "automatic": true,
+   "source": "https://github.com/yufu-wang/PromptHMR",
+   "homepage": "https://github.com/yufu-wang/PromptHMR",
+   "stages": [
+    "prompthmr_assets",
+    "prompthmr_pose",
+    "prompthmr_prepare",
+    "prompthmr_publish",
+    "prompthmr_track",
+    "prompthmr_world"
+   ]
+  },
+  {
+   "key": "phmr_vitpose_h_coco_25",
+   "name": "PromptHMR / vitpose-h-coco_25.pth",
+   "group": "PromptHMR",
+   "relative": "prompthmr/pretrain/vitpose-h-coco_25.pth",
+   "bytes": 2549009242,
+   "bytes_are_measured": false,
+   "sha256": "72dbd9d9a7b708dfc3acb004ae3c44145cc94378a0693d64e6c86ba57c3afb2f",
+   "automatic": true,
+   "source": "https://github.com/yufu-wang/PromptHMR",
+   "homepage": "https://github.com/yufu-wang/PromptHMR",
+   "stages": [
+    "prompthmr_assets",
+    "prompthmr_pose",
+    "prompthmr_prepare",
+    "prompthmr_publish",
+    "prompthmr_track",
+    "prompthmr_world"
+   ]
+  },
+  {
+   "key": "phmr_droidcalib",
+   "name": "Moving Camera / DroidCalib",
+   "group": "PromptHMR",
+   "relative": "prompthmr/pretrain/droidcalib.pth",
+   "bytes": 16049525,
+   "bytes_are_measured": true,
+   "sha256": "67c5b78f727fb5ea7a6bf31fafe2f20c8982a56ca0b4f880ab46769a244b0a6f",
+   "automatic": true,
+   "source": "https://raw.githubusercontent.com/boschresearch/DroidCalib/9a7174ae66c4dc4be4abdb5f6a819f1c0586a90d/droidcalib.pth",
+   "homepage": "https://github.com/boschresearch/DroidCalib",
+   "stages": [
+    "prompthmr_camera_assets"
+   ]
+  },
+  {
+   "key": "phmr_metric3d",
+   "name": "Moving Camera / Metric3D ViT-Large",
+   "group": "PromptHMR",
+   "relative": "prompthmr/pretrain/metric_depth_vit_large_800k.pth",
+   "bytes": 1647972663,
+   "bytes_are_measured": true,
+   "sha256": "15328ffc42b528b95f188687418f6f03b3f123eb34ccdbd686c112abbea6d972",
+   "automatic": true,
+   "source": "https://huggingface.co/JUGGHM/Metric3D/resolve/main/metric_depth_vit_large_800k.pth",
+   "homepage": "https://huggingface.co/JUGGHM/Metric3D",
+   "stages": [
+    "prompthmr_camera_assets"
+   ]
+  },
+  {
+   "key": "gemx_pose",
+   "name": "GEM-X Body Pose",
+   "group": "GEM-X",
+   "relative": "gemx/body_s240000.ckpt",
+   "bytes": 3538753341,
+   "bytes_are_measured": true,
+   "sha256": "e244d27f2834eb6382c5f6b9cbf2a38681b685514a1b2e86f8f3d2592d614959",
+   "automatic": true,
+   "source": "https://huggingface.co/nvidia/GEM-X/resolve/b111f2dcf3ebcf57965fd53499cb645dfa5ba25c/body_s240000.ckpt?download=true",
+   "homepage": "https://huggingface.co/nvidia/GEM-X",
+   "stages": [
+    "gemx_assets",
+    "gemx_reconstruct"
+   ]
+  },
+  {
+   "key": "gemx_observations",
+   "name": "GEM-X Native77 2D Keypoints",
+   "group": "GEM-X",
+   "relative": "gemx/vitpose.pth",
+   "bytes": 3388483384,
+   "bytes_are_measured": true,
+   "sha256": "8e3eec71dbd6bb745eba8c6debe3e4b97bcfd1d01f300099f2eedf50b9a80c8e",
+   "automatic": true,
+   "source": "https://huggingface.co/nvidia/GEM-X/resolve/b111f2dcf3ebcf57965fd53499cb645dfa5ba25c/vitpose.pth?download=true",
+   "homepage": "https://huggingface.co/nvidia/GEM-X",
+   "stages": [
+    "gemx_assets",
+    "gemx_reconstruct"
+   ]
+  },
+  {
+   "key": "gemx_motion",
+   "name": "GEM-X Native77 Body Motion",
+   "group": "GEM-X",
+   "relative": "gemx/motion_native77_e774_s292175.ckpt",
+   "bytes": 187134331,
+   "bytes_are_measured": true,
+   "sha256": "c7790f4587e518bcea40cb8281c9be2233d37f6caa668835462542760dcf82aa",
+   "automatic": true,
+   "source": "https://huggingface.co/nvidia/GEM-X/resolve/b111f2dcf3ebcf57965fd53499cb645dfa5ba25c/motion_native77_e774_s292175.ckpt?download=true",
+   "homepage": "https://huggingface.co/nvidia/GEM-X",
+   "stages": [
+    "gemx_assets",
+    "gemx_reconstruct"
+   ]
+  },
+  {
+   "key": "gemx_stats",
+   "name": "GEM-X Body Motion Statistics",
+   "group": "GEM-X",
+   "relative": "gemx/motion_stats_raw.npz",
+   "bytes": 21320,
+   "bytes_are_measured": true,
+   "sha256": "b7719b634e0fc1f001005605d117d77448c8d4a110923149df58529c68112ed6",
+   "automatic": true,
+   "source": "https://huggingface.co/nvidia/GEM-X/resolve/b111f2dcf3ebcf57965fd53499cb645dfa5ba25c/motion_stats_raw.npz?download=true",
+   "homepage": "https://huggingface.co/nvidia/GEM-X",
+   "stages": [
+    "gemx_assets",
+    "gemx_reconstruct"
+   ]
+  },
+  {
+   "key": "gemx_soma_neutral",
+   "name": "SOMA-X Neutral Shape",
+   "group": "GEM-X",
+   "relative": "gemx/SOMA_neutral.npz",
+   "bytes": 26608121,
+   "bytes_are_measured": true,
+   "sha256": "5829af4a5333abdba5ad449360b868faacee99d395971e62f35c0e7169432b63",
+   "automatic": true,
+   "source": "https://huggingface.co/nvidia/SOMA-X/resolve/d281db2d01553f7230c56e764cec00fe27ef23f7/SOMA_neutral.npz?download=true",
+   "homepage": "https://huggingface.co/nvidia/SOMA-X",
+   "stages": [
+    "gemx_assets",
+    "gemx_reconstruct"
+   ]
+  },
+  {
+   "key": "gemx_soma_rig",
+   "name": "SOMA-X Template Rig",
+   "group": "GEM-X",
+   "relative": "gemx/SOMA_template_rig.usda",
+   "bytes": 28306038,
+   "bytes_are_measured": true,
+   "sha256": "a952cb7bdf4ccd801e355d53122d395b985b69d0d9181439edad5081bb171856",
+   "automatic": true,
+   "source": "https://huggingface.co/nvidia/SOMA-X/resolve/d281db2d01553f7230c56e764cec00fe27ef23f7/SOMA_template_rig.usda?download=true",
+   "homepage": "https://huggingface.co/nvidia/SOMA-X",
+   "stages": [
+    "gemx_assets",
+    "gemx_reconstruct"
+   ]
+  },
+  {
+   "key": "gemx_soma_transforms",
+   "name": "SOMA-X Procedural Transforms",
+   "group": "GEM-X",
+   "relative": "gemx/SOMA_procedural_transforms.json",
+   "bytes": 20045,
+   "bytes_are_measured": true,
+   "sha256": "9853e19ab51625ffaa7d9e7ccf0e443272c2740837604e6bacd66604e8edf509",
+   "automatic": true,
+   "source": "https://huggingface.co/nvidia/SOMA-X/resolve/d281db2d01553f7230c56e764cec00fe27ef23f7/SOMA_procedural_transforms.json?download=true",
+   "homepage": "https://huggingface.co/nvidia/SOMA-X",
+   "stages": [
+    "gemx_assets",
+    "gemx_reconstruct"
+   ]
+  },
+  {
+   "key": "gemx_soma_correctives",
+   "name": "SOMA-X Geometry Correctives",
+   "group": "GEM-X",
+   "relative": "gemx/correctives_model.pt",
+   "bytes": 70549157,
+   "bytes_are_measured": true,
+   "sha256": "411d061a651051a7a4ec941543495d35eac21e5a7a69c8ce042b89cd12772a43",
+   "automatic": true,
+   "source": "https://huggingface.co/nvidia/SOMA-X/resolve/d281db2d01553f7230c56e764cec00fe27ef23f7/correctives_model.pt?download=true",
+   "homepage": "https://huggingface.co/nvidia/SOMA-X",
+   "stages": [
+    "gemx_assets",
+    "gemx_reconstruct"
+   ]
+  },
+  {
+   "key": "gemx_detector",
+   "name": "GEM-X Person Detector / YOLOX",
+   "group": "GEM-X",
+   "relative": "gemx/yolox_humanart.onnx",
+   "bytes": 396283264,
+   "bytes_are_measured": true,
+   "sha256": "8e9ea96a176bd48501eaaa77216e49ee30794d2f8ba80c7b9862beca4ea972da",
+   "automatic": true,
+   "source": "https://download.openmmlab.com/mmpose/v1/projects/rtmposev1/onnx_sdk/yolox_x_8xb8-300e_humanart-a39d44ed.zip",
+   "homepage": "https://github.com/open-mmlab/mmpose/tree/main/projects/rtmpose",
+   "stages": [
+    "gemx_assets",
+    "gemx_reconstruct"
+   ]
+  }
+ ],
+ "assets": [
+  {
+   "path": "third_party/FlowHMR/assets/body_models/smpl_neutral_J_regressor.pt",
+   "bytes": 662187,
+   "sha256": "70e3213bd30fe8d8ce37b54675282745e406f915a51511a003aeff99b6da04cf",
+   "url": "https://raw.githubusercontent.com/zju3dv/GVHMR/ee960bb6e2ea2d381aa97f08e9b71ef320b624b1/hmr4d/utils/body_model/smpl_neutral_J_regressor.pt",
+   "present": true
+  },
+  {
+   "path": "third_party/FootMR/hmr4d/dataset/bedlam/resource/vname2lwh.pt",
+   "bytes": 840936,
+   "sha256": "7b81e1b70f79872a89fb5c3df2296f7d8d7f5f1baf1f03afdb2c2046323486d4",
+   "url": "https://raw.githubusercontent.com/zju3dv/GVHMR/ee960bb6e2ea2d381aa97f08e9b71ef320b624b1/hmr4d/dataset/bedlam/resource/vname2lwh.pt",
+   "present": true
+  },
+  {
+   "path": "third_party/FootMR/hmr4d/dataset/rich/resource/cam2params.pt",
+   "bytes": 26211,
+   "sha256": "e260ae6f8f65e8e0a56af2a1130181ec663f3a382147984272111aec74f7c260",
+   "url": "https://raw.githubusercontent.com/zju3dv/GVHMR/ee960bb6e2ea2d381aa97f08e9b71ef320b624b1/hmr4d/dataset/rich/resource/cam2params.pt",
+   "present": true
+  },
+  {
+   "path": "third_party/FootMR/hmr4d/network/hmr2/configs/smpl_mean_params.npz",
+   "bytes": 1310,
+   "sha256": "6fd6dd687800da946d0a0492383f973b92ec20f166a0b829775882868c35fcdd",
+   "url": "https://raw.githubusercontent.com/zju3dv/GVHMR/ee960bb6e2ea2d381aa97f08e9b71ef320b624b1/hmr4d/network/hmr2/configs/smpl_mean_params.npz",
+   "present": true
+  },
+  {
+   "path": "third_party/FootMR/hmr4d/utils/body_model/coco_aug_dict.pth",
+   "bytes": 1759,
+   "sha256": "9d045cc3e507e1f7d91ef89904cdfa26e29cf18710f52f9fd305a88ae5d4e539",
+   "url": "https://raw.githubusercontent.com/zju3dv/GVHMR/ee960bb6e2ea2d381aa97f08e9b71ef320b624b1/hmr4d/utils/body_model/coco_aug_dict.pth",
+   "present": true
+  },
+  {
+   "path": "third_party/FootMR/hmr4d/utils/body_model/seg_part_info.npy",
+   "bytes": 59151,
+   "sha256": "a9a9272563da3d16811bc455fb618902d31f3adcf719da2e46197853045a2a10",
+   "url": "https://raw.githubusercontent.com/zju3dv/GVHMR/ee960bb6e2ea2d381aa97f08e9b71ef320b624b1/hmr4d/utils/body_model/seg_part_info.npy",
+   "present": true
+  },
+  {
+   "path": "third_party/FootMR/hmr4d/utils/body_model/smplx2smpl_sparse.pt",
+   "bytes": 208935,
+   "sha256": "0fc821a9e79ec3e76d6a9796b96d5bef8cd67055e18497bbe370d8aed9e07e06",
+   "url": "https://raw.githubusercontent.com/zju3dv/GVHMR/ee960bb6e2ea2d381aa97f08e9b71ef320b624b1/hmr4d/utils/body_model/smplx2smpl_sparse.pt",
+   "present": true
+  },
+  {
+   "path": "third_party/FootMR/hmr4d/utils/body_model/smplx_verts437.pt",
+   "bytes": 4203,
+   "sha256": "ef0ea64c470a1fea80adb5e4b866c78a792a04f5f98744c9367b15e57bfb4a4d",
+   "url": "https://raw.githubusercontent.com/zju3dv/GVHMR/ee960bb6e2ea2d381aa97f08e9b71ef320b624b1/hmr4d/utils/body_model/smplx_verts437.pt",
+   "present": true
+  },
+  {
+   "path": "third_party/FootMR/hmr4d/utils/body_model/smpl_3dpw14_J_regressor_sparse.pt",
+   "bytes": 2791,
+   "sha256": "f3f4cf476e206d36ac806beab9b728b886c10f1534a74318839391f76ad5ab0a",
+   "url": "https://raw.githubusercontent.com/zju3dv/GVHMR/ee960bb6e2ea2d381aa97f08e9b71ef320b624b1/hmr4d/utils/body_model/smpl_3dpw14_J_regressor_sparse.pt",
+   "present": true
+  },
+  {
+   "path": "third_party/FootMR/hmr4d/utils/body_model/smpl_coco17_J_regressor.pt",
+   "bytes": 469227,
+   "sha256": "bacdaf756629493994cc869f4c27d179f5e4a5d06b8797ee3dcb94571522079f",
+   "url": "https://raw.githubusercontent.com/zju3dv/GVHMR/ee960bb6e2ea2d381aa97f08e9b71ef320b624b1/hmr4d/utils/body_model/smpl_coco17_J_regressor.pt",
+   "present": true
+  },
+  {
+   "path": "third_party/FootMR/hmr4d/utils/body_model/smpl_neutral_J_regressor.pt",
+   "bytes": 662187,
+   "sha256": "70e3213bd30fe8d8ce37b54675282745e406f915a51511a003aeff99b6da04cf",
+   "url": "https://raw.githubusercontent.com/zju3dv/GVHMR/ee960bb6e2ea2d381aa97f08e9b71ef320b624b1/hmr4d/utils/body_model/smpl_neutral_J_regressor.pt",
+   "present": true
+  },
+  {
+   "path": "third_party/GVHMR/hmr4d/dataset/bedlam/resource/vname2lwh.pt",
+   "bytes": 840936,
+   "sha256": "7b81e1b70f79872a89fb5c3df2296f7d8d7f5f1baf1f03afdb2c2046323486d4",
+   "url": "https://raw.githubusercontent.com/zju3dv/GVHMR/ee960bb6e2ea2d381aa97f08e9b71ef320b624b1/hmr4d/dataset/bedlam/resource/vname2lwh.pt",
+   "present": true
+  },
+  {
+   "path": "third_party/GVHMR/hmr4d/dataset/rich/resource/cam2params.pt",
+   "bytes": 26211,
+   "sha256": "e260ae6f8f65e8e0a56af2a1130181ec663f3a382147984272111aec74f7c260",
+   "url": "https://raw.githubusercontent.com/zju3dv/GVHMR/ee960bb6e2ea2d381aa97f08e9b71ef320b624b1/hmr4d/dataset/rich/resource/cam2params.pt",
+   "present": true
+  },
+  {
+   "path": "third_party/GVHMR/hmr4d/network/hmr2/configs/smpl_mean_params.npz",
+   "bytes": 1310,
+   "sha256": "6fd6dd687800da946d0a0492383f973b92ec20f166a0b829775882868c35fcdd",
+   "url": "https://raw.githubusercontent.com/zju3dv/GVHMR/ee960bb6e2ea2d381aa97f08e9b71ef320b624b1/hmr4d/network/hmr2/configs/smpl_mean_params.npz",
+   "present": true
+  },
+  {
+   "path": "third_party/GVHMR/hmr4d/utils/body_model/coco_aug_dict.pth",
+   "bytes": 1759,
+   "sha256": "9d045cc3e507e1f7d91ef89904cdfa26e29cf18710f52f9fd305a88ae5d4e539",
+   "url": "https://raw.githubusercontent.com/zju3dv/GVHMR/ee960bb6e2ea2d381aa97f08e9b71ef320b624b1/hmr4d/utils/body_model/coco_aug_dict.pth",
+   "present": true
+  },
+  {
+   "path": "third_party/GVHMR/hmr4d/utils/body_model/seg_part_info.npy",
+   "bytes": 59151,
+   "sha256": "a9a9272563da3d16811bc455fb618902d31f3adcf719da2e46197853045a2a10",
+   "url": "https://raw.githubusercontent.com/zju3dv/GVHMR/ee960bb6e2ea2d381aa97f08e9b71ef320b624b1/hmr4d/utils/body_model/seg_part_info.npy",
+   "present": true
+  },
+  {
+   "path": "third_party/GVHMR/hmr4d/utils/body_model/smplx2smpl_sparse.pt",
+   "bytes": 208935,
+   "sha256": "0fc821a9e79ec3e76d6a9796b96d5bef8cd67055e18497bbe370d8aed9e07e06",
+   "url": "https://raw.githubusercontent.com/zju3dv/GVHMR/ee960bb6e2ea2d381aa97f08e9b71ef320b624b1/hmr4d/utils/body_model/smplx2smpl_sparse.pt",
+   "present": true
+  },
+  {
+   "path": "third_party/GVHMR/hmr4d/utils/body_model/smplx_verts437.pt",
+   "bytes": 4203,
+   "sha256": "ef0ea64c470a1fea80adb5e4b866c78a792a04f5f98744c9367b15e57bfb4a4d",
+   "url": "https://raw.githubusercontent.com/zju3dv/GVHMR/ee960bb6e2ea2d381aa97f08e9b71ef320b624b1/hmr4d/utils/body_model/smplx_verts437.pt",
+   "present": true
+  },
+  {
+   "path": "third_party/GVHMR/hmr4d/utils/body_model/smpl_3dpw14_J_regressor_sparse.pt",
+   "bytes": 2791,
+   "sha256": "f3f4cf476e206d36ac806beab9b728b886c10f1534a74318839391f76ad5ab0a",
+   "url": "https://raw.githubusercontent.com/zju3dv/GVHMR/ee960bb6e2ea2d381aa97f08e9b71ef320b624b1/hmr4d/utils/body_model/smpl_3dpw14_J_regressor_sparse.pt",
+   "present": true
+  },
+  {
+   "path": "third_party/GVHMR/hmr4d/utils/body_model/smpl_coco17_J_regressor.pt",
+   "bytes": 469227,
+   "sha256": "bacdaf756629493994cc869f4c27d179f5e4a5d06b8797ee3dcb94571522079f",
+   "url": "https://raw.githubusercontent.com/zju3dv/GVHMR/ee960bb6e2ea2d381aa97f08e9b71ef320b624b1/hmr4d/utils/body_model/smpl_coco17_J_regressor.pt",
+   "present": true
+  },
+  {
+   "path": "third_party/GVHMR/hmr4d/utils/body_model/smpl_neutral_J_regressor.pt",
+   "bytes": 662187,
+   "sha256": "70e3213bd30fe8d8ce37b54675282745e406f915a51511a003aeff99b6da04cf",
+   "url": "https://raw.githubusercontent.com/zju3dv/GVHMR/ee960bb6e2ea2d381aa97f08e9b71ef320b624b1/hmr4d/utils/body_model/smpl_neutral_J_regressor.pt",
+   "present": true
+  },
+  {
+   "path": "third_party/HTD-Refine/utils/body_model/smplx2smpl_sparse.pt",
+   "bytes": 208935,
+   "sha256": "0fc821a9e79ec3e76d6a9796b96d5bef8cd67055e18497bbe370d8aed9e07e06",
+   "url": "https://raw.githubusercontent.com/zju3dv/GVHMR/ee960bb6e2ea2d381aa97f08e9b71ef320b624b1/hmr4d/utils/body_model/smplx2smpl_sparse.pt",
+   "present": true
+  },
+  {
+   "path": "third_party/HTD-Refine/utils/body_model/smplx_verts437.pt",
+   "bytes": 4203,
+   "sha256": "ef0ea64c470a1fea80adb5e4b866c78a792a04f5f98744c9367b15e57bfb4a4d",
+   "url": "https://raw.githubusercontent.com/zju3dv/GVHMR/ee960bb6e2ea2d381aa97f08e9b71ef320b624b1/hmr4d/utils/body_model/smplx_verts437.pt",
+   "present": true
+  },
+  {
+   "path": "third_party/HTD-Refine/utils/body_model/smpl_coco17_J_regressor.pt",
+   "bytes": 469227,
+   "sha256": "bacdaf756629493994cc869f4c27d179f5e4a5d06b8797ee3dcb94571522079f",
+   "url": "https://raw.githubusercontent.com/zju3dv/GVHMR/ee960bb6e2ea2d381aa97f08e9b71ef320b624b1/hmr4d/utils/body_model/smpl_coco17_J_regressor.pt",
+   "present": true
+  },
+  {
+   "path": "third_party/HTD-Refine/utils/body_model/smpl_neutral_J_regressor.pt",
+   "bytes": 662187,
+   "sha256": "70e3213bd30fe8d8ce37b54675282745e406f915a51511a003aeff99b6da04cf",
+   "url": "https://raw.githubusercontent.com/zju3dv/GVHMR/ee960bb6e2ea2d381aa97f08e9b71ef320b624b1/hmr4d/utils/body_model/smpl_neutral_J_regressor.pt",
+   "present": true
+  }
+ ]
+}

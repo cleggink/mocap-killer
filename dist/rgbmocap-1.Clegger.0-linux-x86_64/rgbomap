@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Launch RGB MoCap from this folder with its own frozen runtime.
+#
+#   ./rgbomap                          open the GUI
+#   ./rgbomap --video path/to/clip.mp4  open a clip
+#   QT_QPA_PLATFORM=offscreen ./rgbomap  headless (harnesses, screenshots)
+#
+# RGB_MOCAP_MANAGED=1 selects runtime/ instead of a developer folder, which is
+# what makes the frozen interpreter the one the workers are launched with.
+# Session output goes to the RAM work root the app already uses, so nothing is
+# written next to the installation unless no tmpfs exists.
+set -u
+
+app="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+work="${RGB_MOCAP_TMPFS:-}"
+if [ -z "$work" ] && [ -d /dev/shm ] \
+   && [ "$(stat -f -c %T -- /dev/shm 2>/dev/null)" = tmpfs ]; then
+    work="/dev/shm/rgb-mocap-$(id -u)"
+fi
+if [ -n "$work" ]; then
+    log="${RGB_MOCAP_LAUNCH_LOG:-$work/logs/mocap_gui.log}"
+else
+    log="${RGB_MOCAP_LAUNCH_LOG:-$app/logs/mocap_gui.log}"
+fi
+
+if [ ! -x "$app/runtime/bin/python" ]; then
+    printf 'RGB MoCap: runtime/bin/python is missing in %s\nRun ./install.sh first.\n' "$app" >&2
+    exit 1
+fi
+
+cd "$app" || exit 1
+export RGB_MOCAP_MANAGED=1
+export RGB_MOCAP_MODELS="${RGB_MOCAP_MODELS:-$app/models}"
+
+mkdir -p -- "$(dirname -- "$log")" 2>/dev/null || true
+printf '\n=== %s launch: %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$*" >>"$log" 2>/dev/null || true
+exec ./runtime/bin/python -X utf8 app.py "$@" >>"$log" 2>&1

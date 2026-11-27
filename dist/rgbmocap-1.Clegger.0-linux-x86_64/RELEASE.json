@@ -1,0 +1,15 @@
+{
+  "product": "RGB MoCap",
+  "version": "1.Clegger.0",
+  "release": "rgbmocap-1.Clegger.0-linux-x86_64",
+  "platform": "linux-x86_64",
+  "built": "2026-11-27",
+  "contents": "application source, installer, documentation",
+  "models_included": false,
+  "runtimes_included": false,
+  "source_files": 2735,
+  "source_bytes": 64841660,
+  "application_source": "/home/zero/Public/rgb-mocap",
+  "installer": "./install.sh",
+  "launcher": "./rgbomap"
+}
