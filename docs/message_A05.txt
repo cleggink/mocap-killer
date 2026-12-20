@@ -1,0 +1,219 @@
+**A-05 — D23: runtime installed, weight blocked by Google Drive quota, hang fixed and verified (2026-11-17)**
+
+## 1. The software to solve D23, part by part
+
+D23 was "`app.py --smoke-run-analysis` hangs". It needed two things, and only one of them
+could be installed.
+
+| Piece | State |
+| --- | --- |
+| **`htd` runtime** (`pva` stage profile) | **installed and validated** |
+| **`pvanet.pt`** (3.3 GB, PVA-Net weight) | **BLOCKED — Google Drive public quota exhausted** |
+| the hang itself | **fixed and verified** |
+
+**Runtime.** The `pva` stage routes to `runtime_registry.PROFILES['htd']`, and neither
+`runtime_htd/` nor `.venv-htd/` existed, so even with the weight the stage would have died on
+"htd runtime is missing". Built it the way §10 built `flow`:
+
+```
+uv pip install --python runtime/bin/python --target runtime_htd --no-deps timm==1.0.12
+# Installed 1 package in 168ms  (+ timm-1.0.12.dist-info)
+```
+
+`PROFILES['htd']` was edited from `python='3.10.22'`, `torch='2.7.1+cu128'` to
+`python='3.10.21'`, `torch='2.10.0+rocm7.1'` — the same D8 substitution as `exmr`, `shared`
+and `flow`, because uv has no 3.10.22 build and the ROCm wheel set starts at 2.10.0.
+
+Verified: `activate('.', 'htd')` returns `profile=htd`,
+`packages={'torch': '2.10.0+rocm7.1', 'numpy': '1.23.5', 'timm': '1.0.12'}`, and
+`command('.', 'pva', …, frozen=True)` resolves to `runtime/bin/python -I -X utf8
+worker_boot.py pva`. The stage would now start; it stops at the missing weight.
+
+**Weight.** Both the app's own downloader and `gdown` 6.4.2 fail, and the failure is
+Google's, not ours:
+
+```
+RuntimeError: Google Drive's public download limit was reached: PVA-Net (pvanet.pt).
+Completed downloads are retained. Use Manual Download / Import in the PVA-Net row to import
+an official local copy, or retry Download All later. The app does not sign in.
+```
+
+The `drive.usercontent.google.com` confirm flow returns the interstitial (uuid
+`c02be57a-…`), and the download itself returns a 2,040-byte page:
+
+> *Google Drive - Quota exceeded. Sorry, you can't view or download this file at this time.
+> Too many users have viewed or downloaded this file recently. … it may take up to 24 hours…*
+
+No mirror exists: `ant-research/HTD-Refine` has code, releases and a project page, no second
+copy of the weight. Since the app pins
+`sha256 a6e5f95a287a45dc1e4944fe7381e7d0c5fe02d4009c5794b09717077a4e1a26`, an unverified
+mirror would be no use anyway.
+
+**To finish it (owner action, ~2 minutes once the quota clears):** download `pvanet.pt` in a
+browser from the PVA-Net row's link, then
+`models.import_model_file('pva', <path>)` — it re-hashes and writes the receipt. Then
+`app.py --video … --smoke-run-analysis` becomes a real end-to-end 2D-analysis test.
+
+## 2. The hang is fixed (that part of D23 is closed)
+
+The hang was **not** the Model Manager. `--smoke-run-analysis` started `run_analysis()` 200 ms
+after the window was built; the preview had not reported metadata yet, `video_path` was still
+`None`, and `input_jobs` fell into `choose_video()` — **a modal file chooser**, which the
+watchdog cannot dismiss. Two fixes:
+
+| File | Change |
+| --- | --- |
+| `app.py` | `window.smoke_mode` is set from the smoke flags; `start_test` now waits for `window.info` / `video_readable` before starting, with the 180 s budget running from the first tick instead of from a fixed 200 ms |
+| `mocap/gui.py`, `mocap/people_ui.py` | the missing-model branches no longer open the Model Manager when `smoke_mode` is set; they set the status text and return |
+
+Verified, same command that used to hang for 240 s:
+
+```
+$ timeout 150 runtime/bin/python app.py --video /tmp/cap/short.webm \
+      --smoke-run-analysis --smoke-screenshot ../out/gui_run/d23_check.png
+EXIT=1  elapsed=4s
+$ cat ../out/gui_run/d23_check.json
+{"success": false, "status": "Prepare these models first: Temporal Refinement / PVA-Net",
+ "project": "None"}
+```
+
+Four seconds, exit 1, and a report that names the blocker. When the weight lands the same
+command runs the real analysis instead.
+
+## 3. PySide6 — installed, and verified twice
+
+- **Runtime (the supported launcher):** `PySide6 6.8.3` + Essentials + Addons + shiboken6 in
+  `runtime/`, `--no-deps` so `torch 2.10.0+rocm7.1` survives (A-04). Verified by
+  `runtime/bin/python app.py --smoke-screenshot` → exit 0 and a 129 KB screenshot.
+- **Dev launcher path — attempted, does not work, reverted.** Without
+  `RGB_MOCAP_MANAGED=1` the GUI launches jobs from `.venv/bin/python`, which does not exist
+  here, so every job failed with *"shared development runtime is missing"*. Symlinking
+  `.venv` → `runtime` and `.venv-exmr` → `runtime_exmr` made the jobs launch: people
+  detection and all five ExMR stages **completed** (preprocess 150.4 s, features 21.6 s,
+  exmr 24.0 s, correct 3.5 s, export 14.8 s, all `status: complete` in the take's
+  `project.json`). But the GUI then **never signalled completion** — `window.busy` stayed true
+  and the harness sat for over four minutes after the last stage wrote its output. So a
+  symlinked dev layout runs the work and hangs on the result; the symlinks have been removed
+  and the supported launcher remains the frozen layout with `RGB_MOCAP_MANAGED=1` (which is
+  also what a packaged install runs). `flow` additionally needs a real `.venv-flow`
+  (`runtime_flow/` is only a `--target` overlay, not a venv), so the dev path is not a
+  one-line fix.
+- **System Python 3.14 (`python3 app.py`): still not supported, and not fixable by PySide6.**
+  Debian is marked externally managed, so `python3 -m pip install --user PySide6` is refused
+  under PEP 668; and even with Qt installed the app needs `cv2`, which 3.14 does not have, plus
+  the pinned 3.10 builds of `numpy`/`scipy`/`torch` that only the runtime provides. Treat the
+  criterion's literal `python3 _rgbmocap/app.py` as needing a product decision (ship a
+  `rgbmocap` launcher script that execs the runtime interpreter), not another install.
+
+## 4. Everything still open
+
+Severity from the existing registers; "state" is what this session actually established.
+
+| ID | Sev | Defect | State |
+| --- | --- | --- | --- |
+| D-01 | S1 | Port cannot launch on Linux | **CLOSED** for `runtime/bin/python app.py`; `python3 app.py` (3.14) unsupported — needs a launcher decision |
+| D-02 | S1 | No Linux path to runtimes/weights | **CLOSED 2026-11-18** — the last gap (`handflow_denoiser.pt`, `normalization_stats.npz`, WiLoR `detector.pt`, 721.5 MB total) was installed through the app's own verifying downloader and all three pass the model gate; see AGENTS.md §17 |
+| D-03 | S2 | Windows-only code paths | **CLOSED 2026-11-18** — the shims (`peak_wset`, `num_handles`, `memory_info().private`) plus the interpreter/ffmpeg/Blender/camera/kill-tree swaps; `grep` for `python.exe`, `Scripts/`, `tools/bin/*.exe` and raw `CREATE_NO_WINDOW` over `mocap/` now returns nothing. Details and re-verify commands in AGENTS.md §16 |
+| D-04 | S2 | Hardware floor | documented; the Quadro K1200 stays unusable by driver/arch, ROCm card does the work |
+| D-05 | S2 | Supplied Thanos asset is static | **open** — the animated rig is authored, not the asset |
+| D-06 | S3 | `QThread: Destroyed while thread is still running` | **CLOSED 2026-11-19** — same teardown line as D29: `closeEvent` calls `stop_worker_threads()`, probe reports `running_threads_after_close: []` and exits 0 |
+| D-07 | S3 | O3DE editor startup blocks AI Companion ~49 min | open (engine path) |
+| D-08 | S3 | AssetProcessor `Createjobs Failed` | open (engine path) |
+| D-09 | S3 | No O3DE import settings generated/documented | open |
+| D-10 | S3 | Residual 159.7° hand snap at f186 | open |
+| D-11 | S3 | Motion set silently drops clips without `assets/` prefix | open |
+| D-11b | S3 | FBX arrives lying on its side in O3DE; per-part scales span ~3400× (D-11d); re-skin done (D-11e) | **partially fixed**, playback still PARTIAL |
+| D-12 | S2 | Delivered rig tears | open |
+| D-12a | S2 | …and the tear is in the animation: 166–191° single-frame joint pops | open |
+| D14 | S2 | Both takes end 0.35–0.42 m below standing stature | **partially closed**: retest window corrected to f150–f163 (f130 really is on all fours); the deficit itself is open |
+| D15 | S1 | ExMR has almost no vertical root motion (1.11 m camera-space → 0.44 m world); feet never land | open |
+| D16 | S1 | `track` leaves the performer / tracks a wall sliver | **closed 2026-11-18.** f44-f71: 826 deg -> 6 deg yaw, no slivers. f112-f150: association now uses the gates from `person_tracking` (0.65 body heights + OSNet appearance), so the window stays on the attacker - box centre x 575..777, bottom 650..719 px, worst one-frame yaw 60.1 deg at f139->f140 (a ground roll, not a swap); the previous take read x 968..1015 with a 57.1 deg step at f112->f113 from the swap. See AGENTS.md section 25. *Yaw re-measured geodesically 2026-11-19: the true one-frame rotation there is 29.0 deg (f112->f113); the 60.1 figure was the projected-forward metric over-reporting (D26).* |
+| D17 | S1 | Qt missing from runtime and from the requirement file | **closed** (A-04); frozen Linux install still needs manylinux lock entries |
+| D18 | S1 | `shiboken6` injects `typing.Self`, breaking every later `import torch` | **closed** |
+| D19 | S2 | `batch_worker` used Windows-only `num_handles()` | **closed** |
+| D20 | S1 | Correction extension built only for one interpreter | **closed** (3.10 binary built; ABI-aware loader) |
+| D21 | S2 | Playback report: missing import + Windows-only `private` field | **closed** |
+| D22 | S2 | People stage splits one actor into three; default pick covers 44 % of the clip | **open**, proposals in `docs/PEOPLE_MERGE.md` |
+| D23 | S3 | `--smoke-run-analysis` hangs | **CLOSED 2026-11-18** — the modal chooser is fixed, `pvanet.pt` was imported against its pin, and the flag now exits 0 with a real recompute; see AGENTS.md section 13b |
+| D24 | S3 | Dev (non-managed) launch: jobs complete but the GUI never leaves `busy`, so an unattended run cannot tell success from a stall. Reproduced by symlinking `.venv`/`.venv-exmr` at the runtimes: all five ExMR stages reached `status: complete` at 04:28 and the window was still busy at 04:32. Reverted; not on the supported path | **open** (new, this session) |
+| D26 | S3 | The one-frame yaw step was measured on a forward vector projected to the ground, so a body whose long axis is near vertical turns that projection quickly: on the real271 take it read 60.1 deg at f139->f140 where the true rotation is 18.4 deg, and 57-60 deg where the geodesic step is 29.0 deg. Every earlier "yaw step" figure in the D16 rows is inflated by this, not by the motion | **closed 2026-11-19** by `tools/yaw_geodesic.py`, which measures `acos((tr(Ri^T Ri+1)-1)/2)`; cross-checked against `scipy.spatial.transform.Rotation` to 1e-13 deg over 500 random pairs |
+| D27 | S2 | `tools/acceptance_gate.py` compares the source against a module constant (`SOURCE` = dropkick_source.webm, vp9, 272 frames, 5.441 s), so G1 and G3 fail for any second take no matter how good it is. | **CLOSED 2026-11-19.** `source_expectation()` now takes the expected source facts from the delivery's own `source_video` block (path, sha256, codec, dimensions, fps, frames, duration) and `take_duration()` takes the take length from its `clip` block (frames/fps), because the container duration carries padding and the resample changes it. A manifest that names only a path is still held to the pinned clip, and a manifest whose path is not the file passed to `--source` fails G1 outright. Delivery unchanged at 5 PASS / 1 FAIL (G5) / 3 BLOCKED; clip001 6 PASS / 2 FAIL -> **8 PASS / 0 FAIL / 1 BLOCKED (G7)**. See AGENTS.md section 28 |
+| D28 | S2 | Frozen-install drift, measured with `tools/install_parity.py` against `installer/runtime-lock.json`: `runtime` is Python **3.10.21** vs the 3.10.22 pin; `torch`/`torchvision` are the ROCm 2.10.0+rocm7.1 / 0.25.0+rocm7.1 wheels where the lock pins 2.7.1+cu128 / 0.22.1+cu128 (same in `runtime_exmr`, 2.8.0/0.23.0); every other pinned package matches, including under PEP 503 names (`huggingface_hub`, `typing_extensions`) | **open** — expected on ROCm, but it must be recorded, not assumed |
+| D29 | S3 | Acceptance criterion 1 via `tools/gui_probe.py`: the window builds (PySide6 6.12.0, 1440x880, title `RGB MoCap | Motion Workspace`) with **File** (Open Video/Open Project/Import Character/Save Project As/Export/Export Preview/Open Project Folder/Exit) and **Help** (Check System, Controls) — no **View** menu, and the `video_track` widget the test plan references does not exist (`bone_overlay` and `motion_view` do). Teardown still aborts: `QThread: Destroyed while thread '' is still running`, exit 134 | **CLOSED 2026-11-19.** A **View** menu now sits between File and Help (Skeleton Overlay, Console, Frame All, Frame Timeline — all bound to the existing widgets), `closeEvent` calls `stop_worker_threads()` so the five loader threads cannot outlive the window, and the probe checks menus/widgets/threads and closes the window: status `ok`, exit 0, no thread running. The real entry point (`app.py --smoke-screenshot`) also exits 0. See AGENTS.md section 27 |
+| D30 | S3 | The delivered kick never extends the striking leg. Knee angle is 141-145 deg standing and peaks at 150 deg (left, f74) / 121 deg (right, f84) during the strike on the clip001 take, so the leg is at or below its standing bend at the moment of contact, where the source shows extended legs. The body is correctly horizontal at that point (torso 107 deg median f91-f100, 113 deg max), so this is limb fit, not placement | **open** (found by the first visual review, AGENTS.md section 27.3) |
+| D31 | S2 | `KeyError: 'source'` on opening a project whose `project.json` has no source block (`mocap/project_workspace.py:media_path`, `mocap/project_storage.py:source_video`); the GUI showed `Cannot switch model: 'source'` | **CLOSED 2026-11-19** — both sites raise `ValueError('This project has no source video recorded…')`; retest `tools/project_source_guard.py` exit 0, and a project that does record a source still resolves. See AGENTS.md section 28 / handoff D31 |
+| D32 | S2 | Grounding pins each contact frame, so the first contact after a flight run takes the whole correction in one frame: the delivery take moves 0.424 m at f113->f114 and five frames exceed 0.20 m, so G5 FAILs on `out/mocap_delivery` | **open** — clamp the placement rate / solve the contact run as a monotone fit in `mocap/exmr_backend.py`; do not raise `TRAVEL_MAX`. Handoff D32 |
+| D33 | S3 | Frames 140-152 of the real271 take (getting up) float 0.10-0.30 m because no contact is detected inside the run and the blend splits the difference | **open** — anchor on the whole mesh's lowest vertex (hands and knees), not the foot sets. Handoff D33 |
+
+**Acceptance-gate items still BLOCKED** (not code): now only **G7** engine playback — no O3DE
+play-mode stills. **G6** passes with `out/thanos_rigged.blend` (1.00x edge ratio) and **G8** passes
+with a repeat export directory, both measured on the second take (AGENTS.md section 26.5-26.6). The
+delivery take still reads 5 PASS / 1 FAIL (G5, the grounding pop, now registered as D32) / 3 BLOCKED; the
+second take reads **8 PASS / 0 FAIL / 1 BLOCKED** once D27 let the gate read its manifest.
+
+**Measurement gaps:** the footage's focal length is still unmeasured (needs the checkerboard
+clip in `docs/CALIBRATION_CAPTURE.md`), so every camera estimate is scored against
+`hypot(w, h)`; FlowHMR world XZ drift (D11's numeric half) is unresolved.
+
+## 5. Scheduled retry for the quota-gated weight (2026-11-17)
+
+`pvanet.pt` cannot be fetched now (Drive quota), so the retry is automated rather than
+remembered.
+
+| Piece | Detail |
+| --- | --- |
+| Fetcher | `tools/fetch_pvanet.py` — stdlib only; follows Drive's virus-scan interstitial, detects the quota page, streams to `out/downloads/pvanet.pt.part`, hashes while writing, and only then calls `models.import_model_file('pva', …)` **inside the app runtime** so the receipt and the gate are exactly what the GUI writes |
+| Refusals | a file under 3,000,000,000 B or with `sha256 != a6e5f95a…1a26` is deleted and the run exits 2 — no unverified weight is ever registered |
+| Schedule | `~/.config/systemd/user/pvanet-fetch.{service,timer}` — every 2 h (`OnCalendar=00/2:00:00`), 10 min after boot, ±5 min jitter, `Persistent=true` so a missed window runs at next login. **Both unit files were deleted on 2026-11-18** once the weight was in place |
+| Stop condition | the service carried `ConditionPathExists=!out/downloads/pvanet.imported.json`; a successful import writes that sentinel, so the timer stopped doing work by itself |
+| Log | `out/pvanet_fetch.log` (appended, timestamped) and `journalctl --user -u pvanet-fetch` |
+
+Verified on this machine: the timer has a next elapse; one manual `systemctl --user start
+pvanet-fetch.service` ran the whole path and logged *"still quota-blocked (retry at the next
+timer tick)"*; with a dummy sentinel the unit reported *"start condition unmet … was not
+met"* and skipped; no `.part` file is left behind on any path.
+
+**Disabled, then removed, 2026-11-18.** `systemctl --user disable --now pvanet-fetch.timer`
+removed `timers.target.wants/pvanet-fetch.timer`, and on the owner's request both unit files
+were then deleted: `rm ~/.config/systemd/user/pvanet-fetch.{service,timer}` followed by
+`systemctl --user daemon-reload`. Verified after the removal:
+
+| Check | Result |
+| --- | --- |
+| `ls ~/.config/systemd/user/pvanet-fetch.*` | *No such file or directory* |
+| `systemctl --user list-unit-files 'pvanet*'` | **0 unit files listed** |
+| `systemctl --user is-enabled pvanet-fetch.timer` | **`not-found`** |
+| `systemctl --user list-timers --all` | 0 timers |
+| `journalctl --user -u pvanet-fetch` | still answers — the journal keeps its history (last entries: the *"unmet condition check"* skips at 08:03 and 10:02 on 2026-11-18), so the old runs stay auditable |
+
+Nothing was scheduled before the deletion either: the job was already done (`pvanet.pt` imported
+and receipt-gated, §A-05 §1 / D23), so no download is lost. **Kept on purpose:**
+`_rgbmocap/models/pvanet.pt` + `.receipt.json` and `out/downloads/pvanet.imported.json`; the
+`pva` stage reads the weight and its receipt, not the units.
+
+If another quota-gated weight ever needs the same treatment, recreate the two units from the
+table above (or just run `tools/fetch_pvanet.py` by hand). Nothing about the current install
+depends on them.
+
+## 6. D23 closure run (2026-11-18)
+
+Four runs on `media/dropkick_source.webm`; the smoke harness is `app.py --smoke-run-analysis`
+(no `-I`: isolation removes the script directory from `sys.path`, and `app.py` needs `.`
+importable).
+
+| Run | Project | Result |
+| --- | --- | --- |
+| 1 | ExMR (GUI default project) | exit 1 after 67 s: `track` succeeded **38.73 s**, `pva` refused — *"This stage is not compatible with ExMR"* (worker.py:216). A guard, not a hang. |
+| 2 | `out/analysis_run/pva_probe/gvhmr`, `pva` via worker CLI | exit 0, **222.4 s** for 86 frames, 4.58 GiB VRAM peak — cold MIOpen kernel compilation |
+| 3 | same project, harness over cached stages | exit 0 in 27 s, `{"success": true, "status": "2D analysis complete…"}` |
+| 4 | same project, `pva_results.pt` + `keypoints.npz` deleted so `pva` recomputes | exit 0 in **71 s**, `Analyze 2D: 42.92 s`, artefacts rewritten, `keypoints.npz` = (86, 17, 2) finite |
+
+Run 4 is the end-to-end result: the analysis really recomputed through the GUI and the harness
+reported success. D23 (the modal file chooser that hung this flag) is closed.
+
+Two things this surfaced, recorded in `AGENTS.md` §13b:
+
+- **D25** — `run_analysis()` submits `["track", "pva"]` unconditionally, but `pva` is refused
+  for ExMR projects, so the action is offered where it cannot work (run 1).
+- The harness's 180 s cap is below a cold `pva` (222 s): a first run on a fresh machine would
+  be cancelled and reported as a failure even though it is progressing.

@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Launch RGB MoCap on Linux with the interpreter the app actually ships.
+#
+# `python3 _rgbmocap/app.py` cannot work here: the system Python is 3.14 and
+# PEP 668-managed, with neither PySide6 nor cv2, and neither can be installed into
+# it. PySide6 6.8.3 and cv2 4.10.0 live in the app's own frozen runtime, which only
+# `tools/launch_mocap.sh` selects correctly (RGB_MOCAP_MANAGED=1, cwd `_rgbmocap`,
+# session log). This script is the stable entry point (QA A-05, approved); it
+# delegates so there is one launch contract, not two.
+#
+#   ./rgbomap                        open the GUI
+#   ./rgbomap --video path/to/clip.webm
+#   QT_QPA_PLATFORM=offscreen ./rgbomap   headless (tools/gui_probe.py)
+set -euo pipefail
+
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+launcher="$here/tools/launch_mocap.sh"
+
+if [[ ! -x "$launcher" ]]; then
+  echo "tools/launch_mocap.sh is missing or not executable (expected $launcher)" >&2
+  exit 2
+fi
+
+exec "$launcher" "$@"

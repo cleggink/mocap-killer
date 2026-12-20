@@ -8,6 +8,8 @@ from pathlib import Path
 def main():
     from mocap.portable_startup import configure_portable_environment
     configure_portable_environment()
+    from mocap.platform_compat import pin_discrete_gfx12
+    pin_discrete_gfx12()   # before any torch import: the APU is a second HIP device
     # New projects, caches and temporary files live in a tmpfs work root;
     # installed models stay on disk (mocap/tmpfs.py). This has to run before
     # the first mocap.paths import so PROJECTS/HOME/CACHE resolve there.
@@ -107,7 +109,7 @@ def main():
                 if args.smoke_screenshot:
                     args.smoke_screenshot.parent.mkdir(parents=True, exist_ok=True)
                     window.grab().save(str(args.smoke_screenshot))
-                    atomic_json(args.smoke_screenshot.with_suffix('.json'), {'success': success, 'status': window.status.text(), 'project': str(window.project)})
+                    atomic_json(args.smoke_screenshot.with_name(args.smoke_screenshot.name + '.json'), {'success': success, 'status': window.status.text(), 'project': str(window.project)})
                 app.exit(0 if success else 1)
         def start_test():
             nonlocal started

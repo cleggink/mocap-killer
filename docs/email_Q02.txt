@@ -1,0 +1,65 @@
+Subject: Q-02 — visual inspection of the dropkick takes (D14/D15/D16), and a measured track fix
+
+Hi Engineering,
+
+QA now owns visual sign-off on the animation output, so I reviewed
+out/mocap_delivery/ frame by frame against media/dropkick_source.webm. The move itself
+is good and I have accepted it: take-off within 0.14 s of the footage, horizontal body
+with both legs extended at the apex, inverted recoil, correct stature, millimetre-exact
+BVH/FBX round trip.
+
+Three defects came out of it, all invisible in the exported numbers:
+
+  D14  both takes end in a squat the footage does not contain. Last 0.9 s: knees
+       53-92 deg against 150-169 deg standing, stature 1.06-1.23 m against 1.48-1.56 m.
+       FlowHMR's right knee is 5 cm off the floor while the footage shows him standing
+       over the fallen opponent.
+  D15  ExMR has almost no vertical root motion, so it never lands. Hips 1.010-1.327 m
+       for the whole clip; feet 0.19-0.37 m up while standing and 0.70-0.78 m up after
+       f140. D13's advice to offset the root by -0.33 m would leave the last two seconds
+       floating by another 0.35 m, so D15 supersedes that remedy.
+  D16  the track leaves the subject: box on the other performer f44-f63, a 68x78 px wall
+       sliver f64-f71, re-acquired f72. Q-01's 99/150 deg step is at f69->f70, inside
+       that sliver - a crop failure, not a yaw estimator.
+
+On D16 I went further than reporting. Your engines.py already had an appearance gate;
+I added four rules and measured each one with a new scorer, tools/track_score.py, which
+matches any tracking.npz against MediaPipe's per-person boxes:
+
+    delivered            163/163 observed, wrong performer f53-f71, overlap 0.677
+    geometry gate only   148/163, stuck on the other man
+    + hard appearance    140/163, subject held f1-f114 but 23 frames lost
+    + re-acquire         153/163, subject held f1-f114 and f145-f163, overlap 0.728
+
+The rules: eligibility gate on border-pinned/short boxes; constant-velocity prediction
+in the association score (this is what actually stops the identity sliding onto the
+faster performer crossing in front); your appearance histogram as a *conditional* veto
+only, because a hard cut-off empties the list once the body is horizontal; and
+re-acquisition after 10 held frames so a stale box cannot deadlock.
+
+Re-running the whole FlowHMR chain on the new track (every stage exit 0) gives:
+
+    root yaw swept        818.7 -> 459.4 deg
+    worst one-frame step  150.5 -> 34.1 deg
+    root path / extent    7.47 m / 6.43 m -> 5.49 m / 3.49 m
+
+The kick is intact. What is left is not the track: 459 deg of yaw remains (the performer
+ends 13 deg from his starting facing) and D14's squat is unchanged, so both are in the
+solver's output. The residual yaw is episodic - the f121-160 blocks hold 244 deg of it,
+i.e. it concentrates where the body is on the floor.
+
+Three asks:
+
+  1. Review the four rules in engines.py and tell me which you are shipping (weights:
+     0.1 area, 1.0 predicted-IoU, 3.0 appearance; veto 0.4; re-acquire 10 frames) so the
+     handoff records real behaviour rather than my working copy.
+  2. D14: is the post-impact squat the model's temporal state or the crop? The box is on
+     the standing man there, so it is not a tracking miss.
+  3. D15: per-frame ground fit - put_on_ground's job, or the export's?
+
+Full numbers, pictures and retest criteria: docs/ENGINEERING_HANDOFF.md (D14-D16) and
+docs/QA_REPORT.md ("Visual fidelity inspection"); evidence in media/qa_visual_review/
+and out/qa_visual_review/.
+
+Thanks,
+QA

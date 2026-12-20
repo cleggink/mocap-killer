@@ -36,6 +36,36 @@ def no_window_flags() -> dict:
     return dict(start_new_session=True)
 
 
+def pin_discrete_gfx12() -> str | None:
+    """Expose only the discrete gfx12 card to HIP, before torch initialises it.
+
+    The Raphael APU is enumerated as a second HIP device with ~15 GiB of GTT, so
+    `cuda:0` is the dGPU only by luck of enumeration order. The KFD topology names
+    each node's arch and UUID without loading torch, and HIP_VISIBLE_DEVICES
+    accepts that UUID, so the choice cannot depend on order.
+    """
+    if os.name == 'nt' or os.environ.get('HIP_VISIBLE_DEVICES') or os.environ.get('CUDA_VISIBLE_DEVICES'):
+        return None
+    try:
+        nodes = sorted(Path('/sys/class/kfd/kfd/topology/nodes').iterdir())
+    except OSError:
+        return None
+    for node in nodes:
+        try:
+            properties = dict(line.split(None, 1) for line in
+                              (node / 'properties').read_text().splitlines() if ' ' in line)
+            arch, uuid = int(properties['gfx_target_version']), int(properties['unique_id'])
+        except (OSError, KeyError, ValueError):
+            continue
+        # gfx12xx is RDNA4 (RX 9060/9070); the APUs enumerate as gfx10xx and have
+        # no UUID, so `uuid` also keeps this to the discrete card.
+        if 120000 <= arch < 130000 and uuid:
+            value = 'GPU-%016x' % uuid
+            os.environ['HIP_VISIBLE_DEVICES'] = value
+            return value
+    return None
+
+
 def torch_runtime_guard() -> None:
     """ROCm: torch's memory-efficient and flash SDPA kernels are marked experimental
     on AMD GPUs and hang or segfault on RDNA4 (rocblaslt Tensile init failure).
@@ -122,13 +152,18 @@ def prime_first_call(cls, name='forward'):
     original = getattr(cls, name)
     if getattr(original, '_rgb_primed', False):
         return cls
+    # Mark the real method: functools.wraps copies this onto the wrapper, and after
+    # the wrapper unwraps itself a second activate() must not discard another forward.
+    original._rgb_primed = True
 
     @functools.wraps(original)
     def call(self, *args, **kwargs):
-        original(self, *args, **kwargs)
+        # Unwrap before the throwaway call, so a re-entrant call cannot double it
+        # again, and no later call pays for this branch or the closure.
+        setattr(cls, name, original)
+        original(self, *args, **kwargs)      # the suspect first result, discarded
         return original(self, *args, **kwargs)
 
-    call._rgb_primed = True
     setattr(cls, name, call)
     return cls
 

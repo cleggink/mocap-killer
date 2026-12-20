@@ -7,6 +7,8 @@ import sys
 from pathlib import Path
 root=Path(__file__).resolve().parent
 sys.path.insert(0,str(root))
+from mocap.platform_compat import pin_discrete_gfx12
+pin_discrete_gfx12()   # before torch loads: keep the Raphael iGPU out of HIP's device list
 from mocap.tmpfs import configure as configure_tmpfs
 configure_tmpfs(root)
 from mocap.runtime_registry import activate, profile_for

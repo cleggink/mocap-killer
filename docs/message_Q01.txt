@@ -1,0 +1,28 @@
+**Q-01 — root yaw in the dropkick export** (from the gate, out/mocap_delivery)
+
+Both tools snap the root yaw in one frame, at the same place:
+
+• ExMR: Hips 448.7° → 548.9° = **99.3°** at frames 69→70 (median 4.0°/frame)
+• FlowHMR: 441.7° → 592.0° = **150.3°**, same frames (median 3.5°/frame)
+• Hips is the only joint above 45° anywhere in either clip — all limbs are clean
+
+The totals are what bother me: ExMR accumulates **826.4°**, FlowHMR **823.1°** over 5.43 s,
+final facing within **0.4°**. Two solvers agreeing that closely isn't two confirmations of
+real motion, it's one shared upstream yaw. The clip shows a walk-in, one turn, the kick,
+a landing — not two revolutions.
+
+I checked the footage directly at 50 fps (frame 70 = t 2.30 s): the performer's hip line
+moves **10.8° max per 20 ms**, against the 99°/33 ms both exports deliver. So the turn
+isn't in the video.
+
+Question: where does that yaw come from — the shared `track` heading, or `global_orient`
+integration — and can the exported root be constrained to the facing the footage shows
+(broadly constant, single turn around frames 65–75)? Both runs used a static camera, so
+it isn't camera estimation.
+
+Also: pelvis height differs by ~32 cm between the tools (ExMR 1.19–1.32 m, FlowHMR
+0.86–1.02 m; midpoints 1.26 vs 0.94 m) — one character height can't serve both.
+
+If the yaw is genuinely right, tell me and I'll record a per-clip exception with your
+justification rather than raising the 90°/frame gate. Full numbers: docs/QA_REPORT.md
+("Cross-tool comparison", "Footage check at frame 70").

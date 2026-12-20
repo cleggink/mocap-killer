@@ -1,0 +1,71 @@
+Subject: Q-01 — root yaw in the dropkick export (ExMR and FlowHMR agree on 826°)
+
+Hi Engineering,
+
+QA ran the nine-point acceptance gate (docs/ENGINEERING_HANDOFF.md, "Source clip for
+the mocap pass") against out/mocap_delivery/ and needs one answer from you. This is the
+only check that fails; everything else that can run here passes.
+
+Both tools step the root yaw in a single frame, at the same place:
+
+    ExMR       Hips Yrotation 448.7 -> 548.9   99.3 deg   frames 69 -> 70
+    FlowHMR    Hips Yrotation 441.7 -> 592.0  150.3 deg   same frames
+
+The median yaw step is 4.0 deg/frame (ExMR) and 3.5 deg/frame (FlowHMR). In both
+exports Hips is the only joint above 45 deg anywhere in the clip — every limb channel is
+smooth, so the pose itself travels well.
+
+The part that decided the classification is the total, not the step:
+
+    ExMR       yaw 115.5 -> 941.9   826.4 deg total
+    FlowHMR    yaw 118.4 -> 941.5   823.1 deg total
+
+Two independent solvers agreeing to 3.3 deg over the clip and 0.4 deg on the final
+facing is not two confirmations of real rotation; it reads as one shared upstream yaw.
+826 deg over 5.4 s is more than two revolutions, and the footage shows a walk-in from
+the wall, one turn to face the opponent, the kick and a landing (frames sampled at 0.30,
+1.40, 3.60 and 5.00 s). A character driven by this channel would rotate twice through a
+turn it never performed, and the frame-70 step is where that drift lurches.
+
+Both pipelines ran with the camera locked static (flow_camera[static], VGGT skipped) and
+both consume the same `track` stage, so a camera estimate is excluded.
+
+The question: where does that yaw come from — the shared tracker heading, or the
+integration of global_orient — and can the exported root orientation be constrained to
+the facing the footage shows (broadly constant, with a single turn around frames 65-75)?
+
+Any of these settles it quickly on your side:
+
+  1. Play the fitted mesh across frames 68-72. If the mesh stays continuous while the
+     channel jumps, the split is discontinuous, not the motion.
+  2. Compare smplx_global['global_orient'] at frames 69-71 with the hips body_pose. A
+     compensating body_pose means the same thing.
+  3. Re-run the segment with the second performer masked or the track pinned. If the step
+     disappears, it is identity confusion in `track` — worth noting that in the footage
+     the other performer crosses directly behind the tracked subject at that instant
+     (t ~ 2.30 s).
+
+Two smaller things while you are in there:
+
+  - Pelvis height differs between the tools: ExMR root sits at 1.193-1.324 m in the
+    standing frames, FlowHMR at 0.864-1.018 m (~33 cm apart). Both are plausible on their
+    own, but a fixed character height cannot serve both.
+  - flowhmr_dropkick_moving.{bvh,fbx} ships alongside the static-camera pair, with a root
+    track within 0.1 mm/frame of flowhmr_dropkick.bvh. The manifest documents one FlowHMR
+    export, not two.
+
+Severity is recorded as S2 (silent bad output) because the failure is invisible in the
+limb channels. If the yaw turns out to be correct and the footage really does contain
+that rotation, say so and QA will record a per-clip exception with your justification
+rather than quietly raising the 90 deg/frame limit to make it pass.
+
+Reproduce:
+
+    python3 tools/acceptance_gate.py --export out/mocap_delivery --select exmr
+    python3 tools/acceptance_gate.py --export out/mocap_delivery --select flowhmr
+
+Full evidence: docs/QA_REPORT.md ("Cross-tool comparison", "Defect log — Q-01") and
+docs/ENGINEERING_HANDOFF.md ("Open questions for Engineering", Q-01 / Q-01a).
+
+Thanks,
+QA

@@ -405,12 +405,18 @@ def main() -> int:
         details = traceback.format_exc()
         print(details, file=sys.stderr, flush=True)
         if args.project and not isinstance(error,UnsupportedMotionTool):
-            (args.project / f"{args.stage}_error.log").write_text(details, encoding="utf-8")
-            state_path = args.project / "project.json"
-            if state_path.exists():
-                state = json.loads(state_path.read_text(encoding="utf-8"))
-                state.setdefault("stages", {})[args.stage] = {"status": "failed", "error": str(error)}
-                atomic_json(state_path, state)
+            try:
+                (args.project / f"{args.stage}_error.log").write_text(details, encoding="utf-8")
+                state_path = args.project / "project.json"
+                if state_path.exists():
+                    state = json.loads(state_path.read_text(encoding="utf-8"))
+                    state.setdefault("stages", {})[args.stage] = {"status": "failed", "error": str(error)}
+                    atomic_json(state_path, state)
+            except Exception as bookkeeping:
+                # A corrupt or unwritable manifest must not replace the stage error,
+                # and must not stop the failed event from being emitted.
+                print(f"Could not record the failure in the project: {bookkeeping!r}",
+                      file=sys.stderr, flush=True)
         message=str(error)
         if isinstance(error,MemoryError) or 'out of memory' in message.lower():
             from .memory_mode import GUIDANCE

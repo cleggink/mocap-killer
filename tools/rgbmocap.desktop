@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Version=1.5
+Name=RGB MoCap
+GenericName=Motion Capture
+Comment=Estimate motion capture from a single video and export BVH/FBX
+Exec=/home/zero/Public/Project_mocap-killer/tools/launch_mocap.sh
+TryExec=/home/zero/Public/Project_mocap-killer/tools/launch_mocap.sh
+Icon=/home/zero/Public/Project_mocap-killer/_rgbmocap/assets/rgbmocap-icon.png
+Terminal=false
+StartupNotify=true
+Categories=Graphics;3DGraphics;
+Keywords=mocap;motion;capture;animation;bvh;fbx;

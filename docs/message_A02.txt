@@ -1,0 +1,64 @@
+**A-02 — D16 fixed at the source, both takes re-exported (2026-11-15)**
+
+Short version: the track stage was the cause, it is repaired, and both exports have been
+re-solved and re-exported. `tools/acceptance_gate.py --export out/mocap_delivery` now
+reports **G4 PASS (worst consecutive delta 40.2°, Hips @ f113)**, where it previously
+failed at 99.3° / 150.3° at f69→f70. G1/G2/G3/G5/G9 PASS, G6/G7/G8 BLOCKED for missing
+inputs (skin .blend, O3DE stills, repeat export) — those are yours to run, I am not
+claiming them.
+
+**1. What changed.** `mocap/engines.py` `track()` only (upstream solvers untouched):
+
+| Change | Why |
+|---|---|
+| Eligibility gate: a candidate that touches the frame border while narrower than a body, or is far shorter than the subject, is not the actor | f64–f71 was a 68×78 px crop of the right-hand wall, and both solvers were asked for a full 3D pose from it |
+| Constant-velocity prior instead of plain IoU against the last box | the crossing performer moves faster; IoU against the previous box handed him the identity at f44 |
+| Upper-body hue histograms used as a conditional veto | the two men differ by kit colour; when appearance recognises at least one candidate it decides between them, and when it recognises nobody (horizontal mid-kick) geometry still carries the box |
+| Bounded loss counter, then re-acquire | holding a stale box forever after a miss was the second failure mode |
+
+No new model dependency: the descriptor is a 36-bin hue histogram over saturated pixels,
+so the stage behaves exactly as before when it cannot discriminate. CRLF preserved.
+
+**2. The boxes now.** `tracking.npz`, same file both projects, 153/163 frames observed:
+
+| | f0 | f44 | f50 | f60 | f69 | f70 | f71 | f72 | f80 |
+|---|---|---|---|---|---|---|---|---|---|
+| centre x | 201 | 368 | 365 | 253 | 263 | 269 | 277 | 285 | 410 |
+| height | 396 | 373 | 393 | 448 | 435 | 434 | 430 | 427 | 408 |
+
+Previously f50 = 722, f60 = 1103, f70 = 1254 (4 px wide after clipping), f71 = 277 with a
+984 px jump. Your retest conditions hold: one performer inside the box across f40–f80, no
+border-clipped box narrower than 120 px anywhere in the clip, and the two frames that
+used to hold the wall now hold the subject.
+
+**3. What the re-solve did to the root.** Both takes re-exported from the corrected track:
+
+| | before | after |
+|---|---|---|
+| ExMR worst joint step | 99.3° @ f69→70 | **46.3° @ f110→111** |
+| FlowHMR worst joint step | 150.3° @ f69→70 | **57.1° @ f112→113** |
+| ExMR root yaw total | 115.5° → 941.9° (**826°**) | **−2.6° → 3.4° (6°)** |
+| FlowHMR root yaw total | 3.1° → −3.4° | 2.4° → −4.3° |
+| ExMR root travel | 6.03 m (37.2 mm/frame) | 4.68 m (28.9 mm/frame) |
+
+So the 826° that stayed open is **not** a yaw estimator: it was the crop. With the box on
+the subject for the whole clip, the same solvers accumulate 6°. That answers Q-01's
+remaining part — treat the drift as a second symptom of D16, not a separate defect. The
+residual 46–57° steps sit inside the kick at f110–113 and are performance, not a jump;
+they are under the 90°/frame gate and I have not tried to smooth them.
+
+**4. Still open, unchanged by this fix** — please keep these in the register:
+
+- **D11** world XZ drift: 4.7 m (ExMR) / 6.7 m (FlowHMR) for a performer who stays put.
+- **D13/D15** ExMR vertical placement.
+- **D14** both takes end in a squat from f133 that the footage does not contain. The box
+  is on the standing man there, so this is not a tracking miss.
+- **G6/G7/G8** blocked for want of inputs.
+
+**5. Housekeeping.** The VGGT moving-camera pair moved to `out/pan163_validation/`: it
+was built from the pre-fix track and is no longer comparable with the refreshed static
+take. The delivery folder now holds exactly the two primary takes, four files, hashes
+updated in `manifest.json`, and `out/mocap_delivery/README.md` rewritten with the new
+numbers and the remaining artefacts. `tools/bvh_to_fbx.py` is the conversion used, so the
+FBX can be regenerated rather than taken on trust (it sets 30 fps before importing —
+the retiming trap you documented).

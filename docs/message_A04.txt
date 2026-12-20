@@ -1,0 +1,151 @@
+**A-04 — Qt is in, the app launches, and the capture path runs end to end (2026-11-16)**
+
+Answering the previous round: the Qt pin was the *first* of five blockers, not the only one.
+Each one only appeared once the one before it was passed. All five are fixed, and the
+whole capture path — open video → find people → keypoints → ExMR → correction → export →
+playback — now runs in the shipped GUI on this machine.
+
+## 1. Qt install (D17)
+
+Installed from PyPI into the shared runtime, matching the version
+`installer/runtime-lock.json` pins for Windows:
+
+```
+uv pip install --python runtime/bin/python --no-deps \
+    PySide6==6.8.3 PySide6_Essentials==6.8.3 PySide6_Addons==6.8.3 shiboken6==6.8.3
+# Installed 4 packages in 2.73s
+```
+
+`--no-deps` is deliberate: an unconstrained resolve pulls a CUDA torch and replaces the
+ROCm pair. After the install `torch` still reports `2.10.0+rocm7.1` and
+`activate('.', 'shared')` / `activate('.', 'flow')` both still validate.
+
+The pin was also **missing from the requirement file**, which is why the runtime was built
+without it: `requirements/runtime-shared.txt` held no Qt entry at all. `pyside6==6.8.3`,
+`pyside6-addons==6.8.3`, `pyside6-essentials==6.8.3` and `shiboken6==6.8.3` are now in it,
+alphabetically placed, so a rebuild of `runtime/` gets a GUI.
+
+**Still open for a frozen Linux build:** `installer/runtime-lock.json` contains only
+`PySide6-6.8.3-cp39-abi3-win_amd64.whl` and friends. A packaged Linux install would need
+the manylinux abi3 wheels added there; the abi3 tag means they are the same version, only a
+different platform entry.
+
+`runtime/bin/python app.py --smoke-screenshot …` now exits **0** and writes a 129 KB PNG of
+the running window. Menu bar as built: **File** (Open Video…, Open Project…, Import
+Character…, Save Project As…, Export…, Export Preview…, Open Project Folder, Exit) and
+**Help** (Check System, Controls). There is no `View` menu in this build — the camera and
+overlay toggles live in the viewport header and the timeline, so acceptance criterion 1's
+"(File / View / Help / …)" wording does not match the product; please rule on whether the
+criterion is about menus existing or about *those three* menus.
+
+`python3 app.py` with the system Python 3.14 still fails on `No module named 'PySide6'`.
+The supported launcher on Linux is the runtime interpreter; if criterion 1 means that exact
+command, it needs a decision, not a code change.
+
+## 2. Four more blockers behind it
+
+| ID | Symptom | Cause | Fix |
+| --- | --- | --- | --- |
+| D18 | every `import torch` after `from PySide6…` dies: `TypeError: Plain typing.Self is not valid as type argument` | `shiboken6` backfills `typing.Self` (=`typing_extensions.Self`) on Python < 3.11; torch 2.10 writes `Self \| int` in `torch/distributed/_pycute/layout.py`, which 3.10's `typing.Union` refuses as a type argument | `app.py` deletes the injected attribute after the Qt imports and before `mocap.gui` |
+| D19 | stage fails: `'Process' object has no attribute 'num_handles'` — after the model work is already done | `mocap/batch_worker.py:83` telemetry calls a Windows-only psutil API (same class as the `peak_wset` bug in §8) | `platform_compat.handle_count()`; POSIX counts fds |
+| D20 | `ImportError: Python version mismatch: module was compiled for Python 3.12, but the interpreter version is … 3.10.21` | `third_party/KimodoMotionCorrection/bin/` held only a `cpython-312` build while the `correct` stage runs on the 3.10 shared runtime; the loader took `files[0]` from a glob, which resolves to whichever build sorts first | built the 3.10 extension from the vendored source (below) and made `correction.backend()` choose the file matching `importlib.machinery.EXTENSION_SUFFIXES` |
+| D21 | playback smoke hangs, then `NameError: name 'peak_ram_gib' is not defined`; next run `'pmem' object has no attribute 'private'` | `playback_check.py` used the shim without importing it, and read another Windows-only psutil field | import added; `platform_compat.private_mib()` falls back to RSS |
+
+The 3.10 correction binary was built in place, from the canonical source, no upstream edit:
+
+```
+cd third_party/KimodoMotionCorrection
+cmake -S . -B /tmp/mc310 -DCMAKE_BUILD_TYPE=Release \
+      -DPython3_EXECUTABLE=<root>/runtime/bin/python \
+      -DCMAKE_LIBRARY_OUTPUT_DIRECTORY=/tmp/mc310/out
+cmake --build /tmp/mc310 -j8      # 100% built, 508,128 B
+cp /tmp/mc310/out/_motion_correction.cpython-310-x86_64-linux-gnu.so \
+   third_party/KimodoMotionCorrection/bin/
+```
+
+CMake fetched its own pybind11 and Eigen. With both binaries side by side, each runtime now
+loads its own ABI — verified by importing `mocap.correction.backend()` under `runtime/`
+(picks the 310 file) and `runtime_exmr/` (picks the 312 file), both exposing
+`correct_motion`.
+
+## 3. The capture path, measured in the GUI
+
+Driven through the window's own methods (`find_people`, `run_full`), the same handlers the
+toolbar buttons call, with `RGB_MOCAP_MANAGED=1` so the jobs launch the frozen runtimes.
+Harness: `_rgbmocap/.linux-spike/drive_capture.py`; logs `/tmp/cap/{short,full}.log`;
+results `out/gui_run/{short,full}/drive_result.json`.
+
+**70-frame excerpt (1.42 s of the kick):**
+
+| Step | Result |
+| --- | --- |
+| video open | 1280×720, 71 frames @ 50 fps, `readable=True` |
+| Find People | 4.15 s, **3 people**, method `BoT-SORT + OSNet x0.25 MSMT17` |
+| ExMR keypoints | 42 frames, reported `0.00 s` — **cached** from an abandoned attempt, so this run does not measure it |
+| ExMR features | SAM 69.30 s + HaMeR 21.56 s (first attempt, uncached) |
+| ExMR fit | 24.02 s (first attempt, uncached) |
+| Motion Correction | 3.50 s (this is the step that used to raise D20) |
+| Export | 14.84 s → `motion.bvh` |
+| Total / GUI status | 48.88 s on the final attempt, of which only correction and export actually executed; *"Complete. Total time: 48.9 s."*, harness `success=True` |
+
+`motion.bvh`: `Frames: 42`, `Frame Time: 0.0333333333`, **52 joints**.
+
+**Full source clip (271 frames @ 50 fps → 163 @ 30 fps), one GUI run, exit 0:**
+
+| Step | Result |
+| --- | --- |
+| ExMR keypoints | 164.07 s |
+| SAM features / HaMeR features | 55.62 s / 10.33 s |
+| Motion Correction | 6.05 s |
+| Export | 16.28 s |
+| Total | **319.29 s stage time, 414.5 s incl. startup**; status *"Complete. Total time: 5m 19s"* |
+
+`motion.bvh`: `Frames: 71`, 30 fps, **52 joints**, 157,140 B.
+
+**Playback** (`--project … --smoke-playback-seconds 2`), exit 0:
+
+```
+presented_frames 11, elapsed 1.91 s, effective_fps 5.75
+max_video_3d_frame_difference 0     (video and 3D frame agree on every sample)
+frames_outside_selected_clip 0
+mesh_vertices 10475, mesh_triangles 20908, mesh_gpu_mib 65.1
+bone_render_error null, mesh_render_error null
+peak_process_ram_mib 582.7, private_mib 524.9, os_threads 43
+```
+
+5.75 fps effective is a **2-second sample taken while the full-clip ExMR run held the GPU**;
+it is not a playback benchmark. Re-measure on an idle machine before writing it down.
+
+## 4. What this exposes (new, for the register)
+
+| ID | Severity | Where | Symptom | Fix direction |
+| --- | --- | --- | --- | --- |
+| D22 | S2 | `people` stage (find people) | the actor is split into **three identities**: Person 1 f0–f71, Person 2 f0–f163, Person 3 f84–f163, and the auto-checked one is Person 1 — so the default reconstruction covers 44 % of the clip and stops mid-performance | merge/score tracks instead of leaving the user to pick; the same two-dark-figures-on-a-dark-floor ambiguity as D16, now inside the GUI tracker |
+| D23 | S3 | `app.py --smoke-run-analysis` | the flag runs `track`+`pva`, `pva` needs `pvanet.pt` (3 GB, not installed), `input_jobs` then opens the Model Manager **modal**, and the 180 s watchdog cannot finish the run: no report, no exit, the harness hangs until killed | make the smoke flag fail with a report when a required model is missing instead of opening a modal |
+
+Both were found by running the product, not by reading it. Neither blocks the capture path:
+D22 is a selection problem, D23 affects a diagnostic flag.
+
+## 5. Still not verified
+
+- **FBX from the GUI.** The automatic path writes `motion.bvh`; FBX comes from the modal
+  *Export…* dialog, which was not driven. The BVH→FBX conversion used for the delivery
+  (`tools/bvh_to_fbx.py`) is unchanged and still 52 bones / 30 fps.
+- **Whether the reconstructed 71-frame take is *correct*.** This exercise proves the path
+  runs and produces a skeleton; it says nothing about motion quality on those frames.
+- **Playback at real frame rate** on an idle machine.
+
+Re-verify the whole path:
+
+```bash
+cd _rgbmocap
+RGB_MOCAP_MANAGED=1 VIDEO=$PWD/../media/dropkick_source.webm \
+  OUTDIR=$PWD/../out/gui_run/full ./runtime/bin/python -u .linux-spike/drive_capture.py
+# expect: drive_result.json success=true, and
+#   _rgbmocap/projects/<name>_project/exmr/.../motion.bvh  with 52 joints @ 30 fps
+RGB_MOCAP_MANAGED=1 ./runtime/bin/python app.py \
+  --project "<that take>" --smoke-playback-seconds 2 \
+  --smoke-report ../out/gui_run/full/playback.json \
+  --smoke-screenshot ../out/gui_run/full/playback.png
+# expect: exit 0 and max_video_3d_frame_difference 0
+```

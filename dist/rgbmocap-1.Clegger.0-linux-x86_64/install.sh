@@ -31,6 +31,7 @@ set -euo pipefail
 IFS=$'\n\t'
 
 APP_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+SELF="$APP_DIR/${BASH_SOURCE[0]##*/}"   # absolute, because the cd below breaks a relative path
 cd "$APP_DIR"
 
 DRY_RUN=false
@@ -40,22 +41,22 @@ BACKEND="${RGB_MOCAP_TORCH_BACKEND:-auto}"
 ASSETS=true
 LOG_DIR="$APP_DIR/build/install"
 RECEIPT="$APP_DIR/install-receipt.json"
+# Pin list of the installer function in progress. The trap names a global, not a
+# local: a trap body runs after the function frame is gone, where `$tmp` is
+# unbound and `set -u` aborts the cleanup.
+PIN_TMP=""
+trap 'rm -rf "${PIN_TMP:-}"' EXIT
 
 say()  { printf '\033[1m== %s\033[0m\n' "$*"; }
 info() { printf '   %s\n' "$*"; }
 warn() { printf 'warning: %s\n' "$*" >&2; }
 die()  { printf 'error: %s\n' "$*" >&2; exit 1; }
 
-for arg in "$@"; do
-    case "$arg" in
-        --help|-h)
-            sed -n '2,22p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
-            exit 0 ;;
-    esac
-done
-
 while [ $# -gt 0 ]; do
     case "$1" in
+        --help|-h)
+            sed -n '2,29p' "$SELF" | sed 's/^# \{0,1\}//'
+            exit 0 ;;
         --check)         CHECK_ONLY=true ;;
         --dry-run)       DRY_RUN=true ;;
         --only)          PROFILES="${2:?--only needs a comma list}"; shift ;;
@@ -96,14 +97,16 @@ elif [ -x /opt/rocm/bin/rocminfo ]; then
     ROCMINFO=/opt/rocm/bin/rocminfo
 fi
 if [ -n "$ROCMINFO" ]; then
-    ROCM_AGENT="$("$ROCMINFO" 2>/dev/null | grep -m1 'gfx' | awk '{print $NF}' || true)"
+    # The arch token itself, not the last column of the gfx line: rocminfo is
+    # tab-separated, so $NF is not the agent and can be any text.
+    ROCM_AGENT="$("$ROCMINFO" 2>/dev/null | grep -oE 'gfx[0-9a-z]+' | head -1 || true)"
 fi
 
 detect_backend() { # $1 = current choice, 'auto' unless --torch-backend was given
     local recorded
     [ "$1" != auto ] && { printf '%s' "$1"; return; }
-    if [ -f install-receipt.json ]; then
-        recorded="$(python3 -c "import json;print(json.load(open('install-receipt.json')).get('torch_backend',''))" 2>/dev/null || true)"
+    if [ -f "$RECEIPT" ]; then
+        recorded="$(python3 -c "import json;print(json.load(open('$RECEIPT')).get('torch_backend',''))" 2>/dev/null || true)"
         if [ -n "$recorded" ]; then printf '%s' "$recorded"; return; fi
     fi
     if [ -n "$ROCM_AGENT" ]; then printf 'rocm'; return; fi
@@ -146,13 +149,26 @@ filter_requirements() { # $1 source, $2 destination
 
 pin_of() { grep -m1 "^$1==" "$2" | cut -d= -f3 | tr -d '\r'; }
 
+# pin_of greps, so an absent pin arrives empty and would be installed as
+# "torch==+cpu". Name the package and the requirements file instead.
+need_pin() { # $1 package, $2 requirements file
+    local value
+    value="$(pin_of "$1" "$2")"
+    [ -n "$value" ] || die "requirements pin for $1 not found in $2"
+    printf '%s' "$value"
+}
+
 torch_pins() { # $1 requirements file -> "torch torchvision"
     local torch tv
+    # The pins below are read with "|| exit 1": set -e is off inside the
+    # $(torch_pins ...) substitution that install_torch uses.
     case "$BACKEND" in
         rocm) printf '%s %s' '2.10.0+rocm7.1' '0.25.0+rocm7.1' ;;
-        cpu)  torch="$(pin_of torch "$1")"; tv="$(pin_of torchvision "$1")"
+        cpu)  torch="$(need_pin torch "$1")" || exit 1
+              tv="$(need_pin torchvision "$1")" || exit 1
               printf '%s %s' "${torch%%+*}+cpu" "${tv%%+*}+cpu" ;;
-        cu*)  torch="$(pin_of torch "$1")"; tv="$(pin_of torchvision "$1")"
+        cu*)  torch="$(need_pin torch "$1")" || exit 1
+              tv="$(need_pin torchvision "$1")" || exit 1
               printf '%s %s' "${torch/+cu*/+$BACKEND}" "${tv/+cu*/+$BACKEND}" ;;
     esac
 }
@@ -167,7 +183,7 @@ torch_index() {
 
 install_torch() { # $1 venv folder, $2 requirements file
     local pins torch tv
-    pins="$(torch_pins "$2")"; torch="${pins%% *}"; tv="${pins##* }"
+    pins="$(torch_pins "$2")" || exit 1; torch="${pins%% *}"; tv="${pins##* }"
     run "$UV" pip install --python "$1/bin/python" --index-url "$(torch_index)" \
         "torch==$torch" "torchvision==$tv"
 }
@@ -175,7 +191,7 @@ install_torch() { # $1 venv folder, $2 requirements file
 install_base() { # $1 venv folder, $2 requirements file, $3 python series
     local venv="$1" req="$2" tmp
     [ -x "$venv/bin/python" ] || run "$UV" venv "$venv" --python "${3:-3.10}"
-    tmp="$(mktemp -d)"
+    tmp="$(mktemp -d)"; PIN_TMP="$tmp"
     filter_requirements "$APP_DIR/$req" "$tmp/pins.txt"
     grep -vE '^chumpy==' "$tmp/pins.txt" > "$tmp/normal.txt" || true
     run "$UV" pip install --python "$venv/bin/python" --no-deps pip setuptools wheel
@@ -190,7 +206,7 @@ install_base() { # $1 venv folder, $2 requirements file, $3 python series
 
 install_overlay() { # $1 overlay folder, $2 requirements file, $3 base venv
     local tmp
-    tmp="$(mktemp -d)"
+    tmp="$(mktemp -d)"; PIN_TMP="$tmp"
     filter_requirements "$APP_DIR/$2" "$tmp/pins.txt"
     mkdir -p "$1"
     run "$UV" pip install --python "$3/bin/python" --target "$1" --no-deps -r "$tmp/pins.txt"
@@ -213,14 +229,17 @@ print('   verified %s: torch %s' % ('$1', report['packages']['torch']))
 "
 }
 
-have() { printf '%s' "$1" | tr ',' '\n' | grep -qx "$2"; }
+have() { printf '%s' "$1" | tr ',' '\n' | sed 's/^ *//; s/ *$//' | grep -qx "$2"; }
 
 # Pin the vendor torch version into mocap/runtime_registry.py so activate()
 # accepts what was actually installed. Only the 'torch':'...' value inside the
 # affected PROFILES lines changes; the file is otherwise untouched.
 update_profile_pins() { # $@ = profile=torch pairs
     if $DRY_RUN; then
-        info "(dry run) would pin torch versions in mocap/runtime_registry.py"
+        local pair
+        for pair in "$@"; do
+            info "(dry run) would pin ${pair%%=*} torch ${pair#*=} in mocap/runtime_registry.py"
+        done
         return 0
     fi
     python3 - "$@" <<'PY'
@@ -234,7 +253,9 @@ for pair in sys.argv[1:]:
         if match.group(2) != torch_version:
             changed.append(key)
         return match.group(1) + torch_version + match.group(3)
-    pattern = re.compile(r"(^\s*'" + re.escape(key) + r"': dict\(.*?'torch':')([^']*)(')", re.M)
+    # Anchored to this profile's own packages={...} dict, so a reordered dict or
+    # a second 'torch' key elsewhere on the line cannot be rewritten by mistake.
+    pattern = re.compile(r"(^\s*'" + re.escape(key) + r"': dict\(.*?packages=\{[^}]*?'torch':')([^']*)(')", re.M)
     text = pattern.sub(swap, text)
 open(path, 'w', encoding='utf-8', newline='').write(text)
 for pair in sys.argv[1:]:
@@ -297,8 +318,8 @@ report_state() {
     else
         info "gpu        : none detected - the CPU path works but reconstruction is slow"
     fi
-    if [ -f install-receipt.json ]; then
-        info "installed  : $(python3 -c "import json;r=json.load(open('install-receipt.json'));print(r.get('torch_backend'),' '.join('%s=%s' % kv for kv in r.get('torch',{}).items()),r.get('built_at'))" 2>/dev/null || echo 'receipt unreadable')"
+    if [ -f "$RECEIPT" ]; then
+        info "installed  : $(python3 -c "import json;r=json.load(open('$RECEIPT'));t=r.get('torch');print(r.get('torch_backend'),' '.join('%s=%s' % kv for kv in t.items()) if isinstance(t,dict) else 'torch pins: %r' % (t,),r.get('built_at'))" 2>/dev/null || echo 'receipt unreadable')"
     fi
     for key in shared exmr flow htd; do
         local folder=python
@@ -321,15 +342,27 @@ report_state() {
         fi
     done
     if [ -f installer/external-assets.json ] && ! $DRY_RUN; then
-        missing_assets=0
-        while IFS= read -r entry; do
-            [ -f "$entry" ] || missing_assets=$((missing_assets + 1))
-        done < <(python3 -c "import json;print('\n'.join(f['path'] for f in json.load(open('installer/external-assets.json'))['files']))" 2>/dev/null)
-        if [ "${missing_assets:-0}" -gt 0 ]; then
-            info "source assets: $missing_assets missing - ./install.sh --assets"
-        else
-            info "source assets: all present"
-        fi
+        # Presence alone is not enough: fetch_external_assets re-downloads a file
+        # whose SHA-256 does not match, so --check has to hash them too or it can
+        # report "all present" while a real run would still refetch.
+        asset_notes="$(python3 - <<'PY' 2>/dev/null
+import hashlib, json
+from pathlib import Path
+spec = json.loads(Path('installer/external-assets.json').read_text(encoding='utf-8'))
+files = spec['files']
+present = [f for f in files if Path(f['path']).is_file()]
+missing = len(files) - len(present)
+changed = sum(hashlib.sha256(Path(f['path']).read_bytes()).hexdigest() != f['sha256']
+              for f in present)
+notes = []
+if missing:
+    notes.append('%d missing' % missing)
+if changed:
+    notes.append('%d hash mismatch' % changed)
+print(', '.join(notes) + ' - ./install.sh --assets' if notes else 'all present and hash-verified')
+PY
+)" || true
+        info "source assets: ${asset_notes:-cannot read installer/external-assets.json}"
     fi
     if [ -d models ]; then
         info "weights    : $(find -L models -type f \( -name '*.pt' -o -name '*.pth' -o -name '*.ckpt' -o -name '*.safetensors' -o -name '*.npz' -o -name '*.pkl' \) | wc -l) file(s) under models/ - see MODELS.md"
@@ -404,6 +437,9 @@ if have "$PROFILES" exmr; then
     exmr_pins="$(torch_pins "$APP_DIR/requirements/runtime-exmr.txt")"
     PIN_PAIRS+=("exmr=${exmr_pins%% *}")
 fi
+# Absent on an incomplete release tree; without the guard python3 dies with a
+# raw FileNotFoundError traceback instead of the installer's error line.
+[ -f mocap/runtime_registry.py ] || die "mocap/runtime_registry.py is missing; the release tree is incomplete"
 update_profile_pins "${PIN_PAIRS[@]}"
 
 say "verify"

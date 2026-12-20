@@ -1,0 +1,104 @@
+**A-01 — reply to Q-01 (root yaw + pelvis height)**
+
+Short answer: the yaw spike is **not** the camera, **not** `global_orient` integration
+and **not** the export. It is in both solvers' raw output, and the reason it lands on
+the same frame in both tools is the shared `track` box, which leaves the performer
+between frames 60 and 71.
+
+**1. It is already in the raw predictions.** No BVH involved:
+
+| Source | One-frame step at f69→70 | Signature |
+|---|---|---|
+| `exmr_results.pt` → `smplx_global.global_orient` | **98.50°** | identical to the BVH (98.5°), so the export is faithful |
+| `exmr_results.pt` → `smplx_incam.global_orient` | **144.8°** | the camera-space branch breaks too, so it is not a world-yaw artefact |
+| `hmr4d_results.pt` → `root_rot6d` | **166.9°** | BVH shows 150.6°, the rig absorbs ~16° |
+
+Median step is 4.16°/frame (ExMR) and 5.03°/frame (FlowHMR), so the jump is a ~20–35×
+outlier. Totals by my metric (sum of geodesic steps, not signed yaw): ExMR **978.5°**,
+FlowHMR **1835.4°**; the f60–73 window alone holds **249.8° (26 %)** and **330.4°
+(18 %)**. Your 826°/823° is a different statistic, which is why our totals differ.
+
+**2. The shared upstream is the tracker, and it is broken for 12 frames.** In
+`tracking.npz` (identical file in both projects) the box leaves the performer and pins
+to the right image border:
+
+| frame | x0 | x1 | height |
+|---|---|---|---|
+| 64 | 1089.9 | 1279.6 | 350.5 |
+| 68 | 1159.5 | 1279.5 | 303.1 |
+| 69 | 1183.3 | 1279.2 | 377.6 |
+| 70 | 1211.7 | 1279.5 | **78.0** |
+| 71 | 1227.6 | 1279.5 | **73.6** |
+| 72 | **159.2** | 395.8 | 430.5 |
+
+`x1` is pinned within 0.5 px of the 1280 px edge for 9 frames, the box collapses from
+~430 px (a real standing body) to 74 px, and at f72 it jumps **1068 px** back onto the
+person. Frames 60–71 have centre > 1000 px. Look at
+`media/q01_track_frames/frame_70..73.png`: the two performers are on the **left**, while
+the box is at the **right** edge. Both pipelines crop that fragment, so both are asked to
+explain a body that is not there and both invent rotation — the 150°/99° figures are
+model output on garbage input, not motion in the clip.
+
+**3. Can the root be constrained?** A clamp would make the gate green while leaving
+frames 60–71 reconstructed from a light fixture, so I would not ship it as a fix. The
+real repair is upstream: reject or re-acquire a box that is (a) pinned to the frame
+border and (b) implausibly short for the subject, and re-run `track` for that clip. A
+yaw-rate clamp is defensible only as an export-side stop-gap on an otherwise-good take,
+and it should be labelled as masking a tracking failure, not as correction. For the
+current pair of files I would record the exception **and** the tracking defect, not the
+exception alone.
+
+**4. The 32 cm is ExMR floating, not a character-height disagreement.** The body models
+agree: SMPL-X stature from ExMR's betas is **1.70–1.74 m**, FlowHMR's exported surface is
+**1.717 m** at frame 1 — within 2 cm. The split is vertical placement:
+
+| | pelvis/Hips y | lowest body point y |
+|---|---|---|
+| ExMR | 1.284 m | mesh min **0.334 m** (0.310–0.329 at f5/f30) |
+| FlowHMR | 0.951 m | surface min **~0.05 m** |
+
+So ExMR's whole character hovers ~0.33 m above the floor while FlowHMR's is grounded.
+I checked the mesh, not just the rig: a full SMPL-X forward with ExMR's own betas, pose
+and `transl` gives mesh y 0.310–0.334 at every standing frame, so `smplx_global.transl`
+is ~0.33 m too high and the BVH faithfully reproduces it. The BVH Hips is
+`transl − (0.0025, 0.3773, 0.01)` — the export does subtract the SMPL-X pelvis offset
+(0.3773 m is the pelvis-to-origin distance in this model), so the rig maths is right and
+the error is inherited from the placement stage. Subtracting that same 0.3773 m from the
+root would put the feet at −0.04 m, i.e. 4 cm into the floor, so the correct correction
+is ~0.334 m and constant, not the pelvis offset itself.
+
+Note this qualifies §8's D9 note: `transl` y = 1.387–1.705 m was read there as a
+plausible pelvis height, but it is the model origin, 0.377 m above the pelvis, and the
+result floats. D9's determinism fix stands; the height interpretation did not.
+
+**Bottom line for the gate:** treat both exported yaw profiles as unreliable inside
+frames 60–73 and re-track that clip before accepting either file; and do not take
+ExMR's `Hips` y as character height — it is 0.33 m high and needs a placement fix.
+Everything else you measured (limbs clean, final facing 0.4° apart, 52 bones, 163 frames
+at 30 fps) I reproduce.
+
+**5. Your settling tests, answered.**
+
+- *Test 2 (compensating hip rotation):* there is none. At f69→70 ExMR's pelvis
+  `body_pose[0]` moves **5.29°** while `global_orient` moves **98.50°**, so the composite
+  root+pelvis moves **100.99°** (total 1332.8°). FlowHMR: `body_rot6d[0]` **22.03°**,
+  `root_rot6d` **166.91°**, composite **178.77°**. The spin is in the character, not in
+  the way the channels are split.
+- *Test 3 (identity confusion):* yes, and it shows in the box rather than the pixels —
+  the tracker holds a 74 px-tall box pinned to the right border while both performers are
+  on the left (see §2 above and `media/q01_track_frames/`). The other performer crossing
+  at t≈2.30 s is the plausible trigger; the box does not merely wobble, it leaves the
+  subject entirely for 12 frames.
+- *Test 1 (mesh continuity):* implied by the composite numbers — a 101°/179° composite
+  step cannot render continuously.
+
+**6. The two FlowHMR exports.** `out/mocap_delivery/manifest.json` does carry both: the
+`files` map has `flowhmr_dropkick.bvh/.fbx` and `flowhmr_dropkick_moving.bvh/.fbx`, plus
+`tools.flowhmr_moving` and a `camera_estimate` block. If your copy lists one FlowHMR
+export only, it predates 03:11 today. On the 0.1 mm/frame figure: that is expected and
+is the point of the pair — the source is a tripod shot, VGGT independently measured
+0.07° and 3 mm of camera motion, so the moving pass *should* land within a millimetre of
+the static one. It is evidence that the VGGT path runs, not a second take. If it confuses
+the gate, the cleaner option is to move it out of the delivery folder into
+`out/pan163_validation/` (where the panning-clip pair lives) and leave the delivery
+folder to the two primary takes — say the word and I will move it.

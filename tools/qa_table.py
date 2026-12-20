@@ -1,0 +1,125 @@
+#!/usr/bin/env python3
+"""Render the QA tables from the JSON the tools wrote, so they cannot drift.
+
+Three numbers in this repository were correct when typed and wrong a turn later
+(`5.08` px against `12.29`, `x1.50` area growth against `x1.37`, `22/151` frames
+against `2/151`). The artifacts were right every time; only the prose was stale.
+
+    .venv-pose/bin/python tools/qa_table.py --out out/stage_runs/qa_tables.md
+
+Sections it emits, each only when its inputs exist:
+
+    gate matrix      every out/stage_runs/gate_*.json, rows G1..G12
+    measurements     crop / anchor / focal / depth / identity-coverage reports
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+RUNS = ROOT / "out" / "stage_runs"
+
+
+def load(path: Path):
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def gate_matrix() -> list[str]:
+    reports = []
+    for path in sorted(RUNS.glob("gate_*.json")):
+        data = load(path)
+        if isinstance(data, dict) and isinstance(data.get("checks"), list):
+            reports.append((path.stem.replace("gate_", ""), data))
+    if not reports:
+        return []
+    # G1, G2, ... G12: a plain sort puts G10 next to G1 and G2 after G12.
+    keys = sorted({c["check"] for _, data in reports for c in data["checks"]},
+                  key=lambda key: int(key[1:]) if key[1:].isdigit() else 0)
+    lines = ["## Acceptance gate", "",
+             "| row | " + " | ".join(name for name, _ in reports) + " |",
+             "| --- | " + " | ".join("---" for _ in reports) + " |"]
+    for key in keys:
+        cells = []
+        for _, data in reports:
+            row = next((c for c in data["checks"] if c["check"] == key), None)
+            cells.append("—" if row is None else row["status"])
+        lines.append("| %s | %s |" % (key, " | ".join(cells)))
+    lines.append("")
+    for name, data in reports:
+        summary = data.get("summary") or {}
+        lines.append("- **%s**: %s passed, %s failed, %s blocked"
+                     % (name, summary.get("passed", "?"), summary.get("failed", "?"),
+                        summary.get("blocked", "?")))
+    lines.append("")
+    return lines
+
+
+def measurement_rows() -> list[str]:
+    rows = []
+    for path in sorted(RUNS.glob("*.json")):
+        if path.stem.startswith("gate_") or "buggy" in path.stem:
+            continue
+        data = load(path)
+        if not isinstance(data, dict):
+            continue
+        stem = path.stem
+        if "rebuilt" in data and "frames" in data:
+            rows.append((stem, "crop", "%s/%s boxes rebuilt, area x%s"
+                         % (data.get("rebuilt"), data.get("frames"),
+                            data.get("median_area_growth"))))
+        elif "rms_before" in data or "pelvis_rms_before_px" in data:
+            before = data.get("pelvis_rms_before_px", data.get("rms_before"))
+            after = data.get("pelvis_rms_after_px", data.get("rms_after"))
+            rows.append((stem, "root anchor", "%s px -> %s px" % (before, after)))
+        elif data.get("default_fx") and data.get("best"):
+            # The sweep says whether its minimum means anything; the artifact carries
+            # that verdict, so read it rather than guessing from the winning fx.
+            note = (" (flat: no focal preferred)" if data.get("flat") else
+                    "" if data.get("interior_minimum") else " (edge of the sweep)")
+            rows.append((stem, "focal sweep", "default %.0f px -> %.1f px best, fx %.0f%s"
+                         % (data["default_fx"], data.get("default_median_px", float("nan")),
+                            data["best"].get("fx", float("nan")), note)))
+        elif "log_correlation" in data:
+            rows.append((stem, "depth vs apparent size", "r=%.2f, unexplained %.0f%% of span"
+                         % (data["log_correlation"], 100 * data["unexplained_fraction_of_span"])))
+        elif "rows" in data and isinstance(data["rows"], list) and data["rows"] and "stage" in data["rows"][0]:
+            bad = data.get("not_sensitive") or []
+            rows.append((stem, "identity coverage", "%d/%d stages focal-sensitive"
+                         % (len(data["rows"]) - len(bad), len(data["rows"]))))
+    if not rows:
+        return []
+    lines = ["## Measurements (from artifacts)", "",
+             "| artifact | what | value |", "| --- | --- | --- |"]
+    for stem, what, value in rows:
+        lines.append("| `%s.json` | %s | %s |" % (stem, what, value))
+    lines.append("")
+    return lines
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--out", type=Path, default=None)
+    args = parser.parse_args()
+    lines = ["# QA tables", "",
+             "Generated by `tools/qa_table.py` from `out/stage_runs/*.json`. Do not edit by hand.", ""]
+    lines += gate_matrix()
+    lines += measurement_rows()
+    text = "\n".join(lines).rstrip() + "\n"
+    if args.out:
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        args.out.write_text(text, encoding="utf-8")
+        print("wrote %s (%d lines)" % (args.out, len(lines)))
+    else:
+        sys.stdout.write(text)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

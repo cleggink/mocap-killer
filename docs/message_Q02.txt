@@ -1,0 +1,91 @@
+**Q-02 — visual inspection of the delivered takes, and a measured fix to `track`**
+
+QA took over visual sign-off and reviewed `out/mocap_delivery/` frame by frame against
+`media/dropkick_source.webm`. Method and pictures: `docs/QA_REPORT.md` §"Visual fidelity
+inspection", `media/qa_visual_review/`. This message is the part that needs you.
+
+**1. What I accepted, so it is not rebuilt.** The dropkick is a faithful reconstruction:
+take-off 3.27 s against the footage's 3.13 s, horizontal body with both legs extended at
+the apex, inverted recoil after the hit, 1.48 m standing stature, 52 bones / 163 frames
+round-tripping through Blender to the millimetre. The limb channels are right.
+
+**2. Three defects, all silent in the numbers.**
+
+| ID | What | Numbers |
+|---|---|---|
+| D14 | Both takes end in a squat the footage does not contain | last 0.9 s: knees 53–92° vs 150–169° standing, stature 1.06–1.23 m vs 1.48–1.56 m; FlowHMR's right knee 5 cm off the floor |
+| D15 | ExMR has almost no vertical root motion, so it never lands | hips 1.010–1.327 m for the whole clip; feet 0.19–0.37 m up while standing, 0.70–0.78 m up after f140. D13's "offset −0.33 m" would leave the last 2 s floating |
+| D16 | The track leaves the subject | box on the other performer f44–f63, a 68×78 px wall sliver f64–f71, re-acquired f72; the 99°/150° yaw step is at f69→f70, inside the sliver |
+
+D16 also answers Q-01's open question: the step is a crop failure, not a yaw estimator.
+The remaining drift was still unexplained, so I went after it.
+
+**3. What I changed in `mocap/engines.py` (please review, it is your file).**
+
+Four rules, each added because a measurement said the previous one was not enough:
+
+1. **Eligibility gate** — reject candidates that are border-pinned *and* shorter than
+   0.8× the last body height, or shorter than 0.45× outright. Kills the wall sliver.
+2. **Constant-velocity prior** — score against the *predicted* box, not the last one.
+   This is what actually stops the identity sliding onto the faster performer who
+   crosses in front: he overlaps the subject's last box, but not his predicted one.
+3. **Conditional appearance veto** — your upper-body histogram, but it only filters when
+   it recognises at least one candidate. As a hard cut-off it emptied the candidate list
+   from f141 (the subject is horizontal mid-kick, then on the floor, so nothing resembles
+   a standing reference) and the last 23 frames lost their box.
+4. **Re-acquire after bounded loss** — after 10 held frames, accept the best plausible
+   body again. Without it a stale held box deadlocks: the subject walks away from it and
+   every candidate then fails the shift test.
+
+Measured with `tools/track_score.py` (new; scores any `tracking.npz` against MediaPipe's
+per-person boxes, so this is not eyeballing):
+
+| run | observed | identity on the subject | wrong-person window | overlap median |
+|---|---|---|---|---|
+| delivered | 163/163 | f1–48, f72–114, f124–163 | **f53–f71 (19 frames)** | 0.677 |
+| geometry gate only | 148/163 | f1–48, then stuck on the other man | f53–163 | — |
+| + appearance veto (hard) | 140/163 | f1–114 | none | 0.689 |
+| + re-acquire (shipped) | **153/163** | f1–114, f145–163 | none (4-frame blip f118–121) | **0.728** |
+
+**4. End-to-end effect.** Re-ran the whole FlowHMR chain on the new track
+(`.linux-spike/flow163_retrack`, every stage exit 0: track 38.8 s, flow_camera 0.07 s,
+flow_features 246.6 s, flowhmr 37.2 s, flow_export 9.1 s):
+
+| | delivered | retrack |
+|---|---|---|
+| root yaw swept | 818.7° | **459.4°** |
+| worst one-frame yaw step | 150.5° (f69→70) | **34.1°** (f112→113) |
+| root path / xz extent | 7.47 m / 6.43 m | **5.49 m / 3.49 m** |
+| lowest foot | 0.019 m | 0.063 m |
+
+The kick survives the retrack — `out/qa_visual/retrack_sheet_t03.60.png` shows the same
+horizontal body and extended legs as the footage.
+
+**5. What is still wrong, and is not the track.** 459° of yaw remains (the footage's
+performer ends 13° from his starting facing), and D14's tail squat is unchanged
+(hips 0.51–0.60 m, stature 0.91–1.12 m). Both survive a clean track, so they are in the
+solver's output, not in the crop. The residual yaw is episodic, not a steady bias:
+per-20-frame sums are 39, 100, −9, 17, 94, −27, 138, 106 — the last two blocks (f121–160)
+hold 244° of it, i.e. it is concentrated where the body is on the floor.
+
+**6. What I need from you.**
+
+1. Review the four rules in `engines.py`; keep, tune or revert, but tell me which so the
+   handoff records the shipped behaviour. The weights are 0.1×area, 1.0×predicted-IoU,
+   3.0×appearance, veto at 0.4, re-acquire after 10 lost frames.
+2. D14: is the post-impact squat the model's temporal state, or the crop? The box is on
+   the standing man there (I checked), so it is not a tracking miss. If it is the model,
+   say so and QA records it as a tool limitation plus a documented tail fix.
+3. D15: ExMR's placement needs a per-frame ground fit, not a constant offset. Is that
+   `put_on_ground`'s job, or the export's?
+
+Reproduce:
+
+    cd _rgbmocap
+    RGB_MOCAP_FLOW_INTERVAL=-1 ./runtime/bin/python -I -X utf8 worker_boot.py track \
+        --project "$PWD/.linux-spike/flow163_retrack/flowhmr" --result initial --force
+    cd .. && .venv-pose/bin/python tools/track_score.py \
+        --npz _rgbmocap/.linux-spike/flow163_retrack/flowhmr/tracking.npz
+
+Thanks,
+QA

@@ -1,0 +1,44 @@
+# ---------------------------------------------------------------------------
+# Local-only: the upstream application checkout.
+# `_rgbmocap` is a symlink to /home/zero/Public/rgb-mocap, a clone of
+# github.com/toyxyz/toyxyz_RGBMocap with the Linux port's local edits. It holds
+# its own history, its pinned runtimes (~47 GB) and the model weights (~51 GB),
+# so it is neither committed here nor reachable through a symlink in a clone.
+# ---------------------------------------------------------------------------
+_rgbmocap
+
+# Installed runtimes and Python environments (rebuilt by ./install.sh or uv).
+.venv-app/
+.venv-pose/
+
+# Model weights and the gated body-model archives. See docs and MODELS.md in a
+# release archive for what to download instead.
+models_cache/
+SMPL-H/
+
+# Built release: regenerate with `python3 packaging/make_release.py`.
+dist/*
+!dist/rgbmocap-1.Clegger.0-linux-x86_64/
+
+# Working output: stills, movies, audit dumps, per-run projects and the
+# delivered takes. Regenerate the takes; nothing here is source.
+out/
+
+# Footage: only the source clip the project is built around is tracked, with its
+# CC BY 3.0 attribution in README.md. Everything derived from it stays local.
+media/*
+!media/dropkick_source.webm
+
+# Session state, attachments, and stray mail-room files.
+.freebuff/
+.cloud-attachments/
+*.mail
+
+# Notes are never committed (standing rule 4); old note copies and stray role files stay local.
+AGENTS.md
+archive-*/
+Operations:Nedry
+
+# Python bytecode
+__pycache__/
+*.py[cod]

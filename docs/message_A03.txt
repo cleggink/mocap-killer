@@ -1,0 +1,84 @@
+**A-03 — D14 and D15 traced to different causes, plus one regression I introduced (2026-11-15)**
+
+I looked at the footage frame by frame rather than at the exports, and at the raw
+predictions rather than the BVH. Three findings, one of which changes the delivery.
+
+**1. D14 is not one defect — it is footage plus model, and the window is wrong.**
+
+Source frames pulled at the delivered frame times (`/tmp/tail`, regenerate with
+`ffmpeg -ss <f/30> -i media/dropkick_source.webm -frames:v 1`):
+
+| frame | time | what the foreground performer is doing |
+|---|---|---|
+| 110 | 3.67 s | airborne, body horizontal, mid-kick — the dropkick itself |
+| 130 | 4.33 s | **on his hands and knees**, crawling out of the landing |
+| 150 | 5.00 s | **on his feet**, torso upright, one knee bent |
+| 162 | 5.40 s | still upright, weight shifting, one knee bent |
+
+So "squat from f133" is partly the performance: at f130 a bent-leg, low-hip pose is
+correct and any export that stands him up there would be wrong. What is a real defect is
+the **second half of the window**: by f150-f163 he is standing, and the delivered takes
+are still 0.35-0.42 m below their own standing stature with both knees bent.
+
+Retest for D14 should therefore be `stature >= 90 % of f1 stature and both knees >= 130 deg
+for f150-f163`, not f139 onward. f139 is still inside the crawl.
+
+**2. D15 is a placement compression, and the number is in the predictions.**
+
+`exmr_results.pt`, per-frame vertical translation of the root:
+
+| | min | max | range |
+|---|---|---|---|
+| `smplx_incam.transl.y` (camera space) | 0.26 m | 1.37 m | **1.11 m** |
+| `smplx_global.transl.y` (world) | 1.39 m | 1.83 m | **0.44 m** |
+
+The camera-space solution contains the leap; the world placement **compresses 1.11 m of
+vertical travel into 0.44 m**. That is consistent with D15's "feet never reach the floor
+and the root barely moves": the global stage is not preserving the vertical component it
+was given. The pose itself is not the problem — `body_pose` knee flexion runs 11-116°
+across the clip, i.e. it does model the crouch and the leap.
+
+Note this qualifies A-01 §4: at f0 global y is 1.73 m and the model origin sits 0.377 m
+above the pelvis, so a constant "-0.33 m" offset cannot be right in general either; the
+Frame-0 pose is already standing, so the offset is right there and wrong later.
+
+**3. A regression I introduced, found while checking the tail.** At f130 the tracker now
+puts the box at centre x **1015 px** — that is the **fallen opponent** on the right. The
+foreground performer is at x ≈ 600, on all fours. Centres across the clip, before vs now:
+
+| | f100 | f110 | f118 | f130 | f142 | f150 | f162 |
+|---|---|---|---|---|---|---|---|
+| box centre (previous) | 840 | 760 | 705 | 630 | 577 | 582 | 563 |
+| box centre (now) | 840 | 776 | **983** | **1015** | 862 | 581 | 563 |
+
+The performance itself is unaffected — f1-f110 is the walk-in, turn, kick and landing, and
+that is all correct — but **f112-f150 of the current exports is the fallen man's motion**.
+Do not retarget that window. I am not going to quietly re-ship it as fixed.
+
+Why it happens, measured rather than guessed: at f118 the two candidates are
+`cx 992 h 221` and `cx 664 h 347`; the attacker is the second one. Identity cannot be
+recovered at the tail from anything available here:
+
+| cue | subject vs fallen at f118 | verdict |
+|---|---|---|
+| OSNet appearance (now installed, `models/reid/`) | 0.49 vs 0.56 | both dark kit on a dark floor, margin < 0.08 |
+| hue histogram | margin < 0.05 | same |
+| box height | 347 vs 221 — but it inverts at f130 (252 vs 274) | not a gate |
+| motion | the two are static and moving respectively | the only cue that still separates them |
+
+That last row is the fix direction: a motion/activity term, or a proper multi-object
+assignment instead of single-actor re-acquisition. I have not implemented it — a heuristic
+that works on this shot and inverts on the next one is not worth shipping.
+
+**4. Where that leaves the delivery.** `out/mocap_delivery/` currently holds the D16-fixed
+takes: correct for f1-f110, wrong-identity at f112-f150, correct again f150+. The previous
+pair is preserved in `out/mocap_delivery_prev_snapshot/`: correct identity throughout, but
+with the f64-f71 wall-sliver artefact and the same squat tail. QA should gate the new pair
+for the performance window it is good for and record the tail as an open defect; if a
+clean end-to-end take is needed before the motion term exists, the previous pair is the
+one with the right person in the box at every frame.
+
+**5. What is now known to be right.** The 150°/99° step, the wall fragment and the 826°
+yaw accumulation were all the crop (A-02). The kick, the leap and the crouch are in the
+raw predictions. D14's tail and D15's vertical compression are solver/placement, and D15
+has a concrete measurement attached: 1.11 m in, 0.44 m out.
